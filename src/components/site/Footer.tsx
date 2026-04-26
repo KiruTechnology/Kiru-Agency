@@ -1,4 +1,5 @@
 import { Linkedin, Twitter, Github, Mail } from "lucide-react";
+import { LogoMark } from "@/components/site/Logo";
 
 const cols = [
   {
@@ -37,9 +38,7 @@ export const Footer = () => {
         <div className="grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-4">
             <div className="flex items-center gap-2.5">
-              <span className="grid h-9 w-9 place-items-center rounded-md bg-gradient-gold font-display text-lg font-bold text-navy-deep">
-                K
-              </span>
+              <LogoMark variant="light" className="h-9 w-9" />
               <span className="font-display text-xl font-semibold">
                 Kiru<span className="text-gold">.</span>tech
               </span>

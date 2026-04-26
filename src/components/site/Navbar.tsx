@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LogoMark } from "@/components/site/Logo";
 
 const links = [
   { label: "Services", href: "#services" },
@@ -32,9 +33,10 @@ export const Navbar = () => {
     >
       <div className="container-kiru flex h-16 items-center justify-between md:h-20">
         <Link to="/" className="flex items-center gap-2.5 group">
-          <span className="grid h-9 w-9 place-items-center rounded-md bg-gradient-navy text-gold font-display text-lg font-bold shadow-soft transition-transform group-hover:scale-105">
-            K
-          </span>
+          <LogoMark
+            variant="navy"
+            className="h-9 w-9 transition-transform group-hover:scale-105"
+          />
           <span className="font-display text-xl font-semibold text-navy">
             Kiru<span className="text-gold">.</span>tech
           </span>
