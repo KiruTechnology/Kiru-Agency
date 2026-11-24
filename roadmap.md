@@ -1,4 +1,5 @@
 - [ ] Build a protected Kiru admin dashboard with client, team, task, conversation, and calendar views.
+- [ ] Put a usable Kiru admin dashboard preview in front before additional setup work.
 - [ ] Add secure account sign-in, staff profiles, separate role management, and persistent Cloud data.
 - [ ] Safely identify and provision the requesting owner's first administrator account.
 - [ ] Create and visually inspect a requirements document with schema, serialization, and module flow diagrams.
