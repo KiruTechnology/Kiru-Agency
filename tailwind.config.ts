@@ -31,6 +31,12 @@ export default {
           soft: "hsl(var(--gold-soft))",
           deep: "hsl(var(--gold-deep))",
         },
+        status: {
+          pending: "hsl(var(--status-pending))",
+          progress: "hsl(var(--status-progress))",
+          complete: "hsl(var(--status-complete))",
+          cancelled: "hsl(var(--status-cancelled))",
+        },
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",

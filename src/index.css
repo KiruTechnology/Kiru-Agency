@@ -39,6 +39,11 @@
     --accent: 39 60% 56%;
     --accent-foreground: 215 69% 14%;
 
+    --status-pending: 38 68% 43%;
+    --status-progress: 188 58% 37%;
+    --status-complete: 151 45% 38%;
+    --status-cancelled: 0 57% 51%;
+
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
