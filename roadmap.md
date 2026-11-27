@@ -1,6 +1,9 @@
 - [x] Build a responsive Kiru admin preview with overview, clients, team, task tracking, chat, and calendar screens.
 - [x] Connect `/admin` to the existing dashboard and verify it opens in the preview.
 - [x] Verify the dashboard entry point and core interactions, check preview diagnostics, and commit changes.
-- [ ] Add secure account sign-in, staff profiles, separate role management, and persistent Cloud data.
-- [ ] Safely identify and provision the requesting owner's first administrator account.
+- [ ] Add email/password sign-in and sign-up; protect `/admin` with the existing workspace roles.
+- [ ] Add a home-page login link, a read-only team list, and an account page for profile, username, and password.
+- [ ] Add a unique profile username and restrict self-service profile edits to that field.
+- [ ] Provision the first administrator only after the owner supplies the exact account email; sign-up must never grant roles.
+- [ ] Connect the existing admin record screens to persistent Cloud data (currently sample fixtures).
 - [ ] Create and visually inspect a requirements document with schema, serialization, and module flow diagrams.
