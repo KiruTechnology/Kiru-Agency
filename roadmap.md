@@ -1,9 +1,10 @@
-- [x] Build a responsive Kiru admin preview with overview, clients, team, task tracking, chat, and calendar screens.
-- [x] Connect `/admin` to the existing dashboard and verify it opens in the preview.
-- [x] Verify the dashboard entry point and core interactions, check preview diagnostics, and commit changes.
-- [ ] Add email/password sign-in and sign-up; protect `/admin` with the existing workspace roles.
-- [ ] Add a home-page login link, a read-only team list, and an account page for profile, username, and password.
-- [ ] Add a unique profile username and restrict self-service profile edits to that field.
-- [ ] Provision the first administrator only after the owner supplies the exact account email; sign-up must never grant roles.
-- [ ] Connect the existing admin record screens to persistent Cloud data (currently sample fixtures).
-- [ ] Create and visually inspect a requirements document with schema, serialization, and module flow diagrams.
+- [x] Build and connect the responsive Kiru admin preview with overview, clients, team, tasks, chat, and calendar.
+- [ ] Add login, sign-up, password recovery, homepage login link, and role-aware admin/client access.
+- [ ] Add self-service profiles and password changes; let admins edit team profiles while other teammates remain view-only.
+- [ ] Add a client portal for assigned projects, progress, meeting requests, feature requests, and profile editing.
+- [ ] Add admin project details and requirement creation for admins and team members.
+- [ ] Apply additive Cloud schema changes and enforce the requested access boundaries with row policies.
+- [ ] Add the KIRU logo loading animation and the database requirements document with serialization and module-flow diagrams.
+- [ ] Run focused permission tests and verify login, project workflows, and responsive screens in the preview.
+- [ ] Provision the first administrator only after the owner confirms the exact account email; sign-up must never grant roles.
+- [ ] Connect the remaining preview-only client, task, chat, and calendar records to persistent Cloud data.
