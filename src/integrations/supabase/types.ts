@@ -19,16 +19,17 @@ export type Database = {
           action: string
           actor_user_id: string
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           entity_id: string | null
           entity_type: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_user_id: string
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           entity_id?: string | null
           entity_type: string
           id?: string
@@ -37,7 +38,7 @@ export type Database = {
           action?: string
           actor_user_id?: string
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           entity_id?: string | null
           entity_type?: string
           id?: string
@@ -67,6 +68,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           client_id?: string | null
           created_at?: string
@@ -119,8 +121,61 @@ export type Database = {
           },
         ]
       }
+      client_meeting_requests: {
+        Row: {
+          created_at: string
+          duration_minutes: number
+          id: string
+          message: string
+          project_id: string
+          requested_at: string
+          requested_by: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          duration_minutes?: number
+          id?: string
+          message?: string
+          project_id: string
+          requested_at: string
+          requested_by: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          duration_minutes?: number
+          id?: string
+          message?: string
+          project_id?: string
+          requested_at?: string
+          requested_by?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_meeting_requests_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_meeting_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       clients: {
         Row: {
+          client_user_id: string | null
           company: string
           created_at: string
           created_by: string
@@ -133,7 +188,9 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
+          client_user_id?: string | null
           company?: string
           created_at?: string
           created_by: string
@@ -147,6 +204,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          client_user_id?: string | null
           company?: string
           created_at?: string
           created_by?: string
@@ -160,6 +218,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "clients_client_user_id_fkey"
+            columns: ["client_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
           {
             foreignKeyName: "clients_created_by_fkey"
             columns: ["created_by"]
@@ -176,6 +241,7 @@ export type Database = {
           created_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           added_by: string
           conversation_id: string
@@ -222,6 +288,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           client_id?: string | null
           created_at?: string
@@ -271,6 +338,7 @@ export type Database = {
           event_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           added_by: string
           created_at?: string
@@ -316,6 +384,7 @@ export type Database = {
           edited_at: string | null
           id: string
         }
+        ComputedFields: never
         Insert: {
           author_user_id: string
           body: string
@@ -355,35 +424,91 @@ export type Database = {
           created_at: string
           full_name: string
           job_title: string
-          notification_preferences: Json
+          notification_preferences: NonNullable<Json>
           status: string
           timezone: string
           updated_at: string
           user_id: string
+          username: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
           full_name?: string
           job_title?: string
-          notification_preferences?: Json
+          notification_preferences?: NonNullable<Json>
           status?: string
           timezone?: string
           updated_at?: string
           user_id: string
+          username: string
         }
         Update: {
           avatar_url?: string | null
           created_at?: string
           full_name?: string
           job_title?: string
-          notification_preferences?: Json
+          notification_preferences?: NonNullable<Json>
           status?: string
           timezone?: string
           updated_at?: string
           user_id?: string
+          username?: string
         }
         Relationships: []
+      }
+      project_requests: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string
+          id: string
+          project_id: string
+          request_type: string
+          status: string
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          description?: string
+          id?: string
+          project_id: string
+          request_type: string
+          status?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string
+          id?: string
+          project_id?: string
+          request_type?: string
+          status?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_requests_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "project_requests_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       projects: {
         Row: {
@@ -400,6 +525,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           budget_amount?: number | null
           budget_currency?: string
@@ -452,6 +578,7 @@ export type Database = {
           task_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           assigned_by: string
           created_at?: string
@@ -501,6 +628,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
@@ -549,6 +677,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -573,6 +702,10 @@ export type Database = {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      link_client_account: {
+        Args: { _account_email: string; _client_id: string }
         Returns: boolean
       }
     }
