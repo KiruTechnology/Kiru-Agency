@@ -40,12 +40,19 @@ const App = () => (
             <Route
               path="/admin"
               element={
-                // <AuthGuard>
-                <Admin />
-                // </AuthGuard>
+                <AuthGuard>
+                  <Admin />
+                </AuthGuard>
               }
             />
-            <Route path="/client" element={<ClientPortal />} />
+            <Route
+              path="/client"
+              element={
+                <ClientGuard>
+                  <ClientPortal />
+                </ClientGuard>
+              }
+            />
             <Route path="/account" element={<Account />} />
             <Route path="/loader" element={<LogoLoader />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
