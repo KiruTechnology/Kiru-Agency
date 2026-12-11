@@ -5,8 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
-
-const slots = ["Mon · 10:00", "Mon · 14:00", "Tue · 11:00", "Tue · 16:00", "Wed · 09:30", "Thu · 13:00", "Thu · 17:00", "Fri · 10:30"];
+import { contactSlots } from "@/data/contact";
 
 export const Contact = () => {
   const [slot, setSlot] = useState<string | null>(null);
@@ -19,11 +18,11 @@ export const Contact = () => {
   };
 
   return (
-    <section id="contact" className="bg-gradient-hero py-24 md:py-32">
+    <section id="contact" aria-labelledby="contact-title" className="scroll-mt-20 bg-gradient-hero py-24 md:py-32">
       <div className="container-kiru">
         <div className="mx-auto max-w-2xl text-center">
           <span className="eyebrow">Let's talk</span>
-          <h2 className="mt-5 font-display text-4xl font-semibold text-navy md:text-5xl">
+          <h2 id="contact-title" className="mt-5 font-display text-4xl font-semibold text-navy md:text-5xl">
             Book a call. Build with us.
           </h2>
           <p className="mt-4 text-navy/65">
@@ -34,6 +33,7 @@ export const Contact = () => {
         <div className="mt-14 grid gap-6 lg:grid-cols-5">
           {/* Contact form */}
           <form
+            aria-label="Project inquiry"
             onSubmit={handleSubmit}
             className="rounded-2xl border border-border bg-card p-8 shadow-card lg:col-span-3"
           >
@@ -78,7 +78,7 @@ export const Contact = () => {
           </form>
 
           {/* Scheduler */}
-          <div className="rounded-2xl bg-gradient-navy p-8 text-white shadow-elegant lg:col-span-2">
+          <div className="rounded-2xl bg-gradient-navy p-8 text-white shadow-elegant lg:col-span-2" aria-labelledby="scheduler-title">
             <div className="flex items-center gap-2 text-gold">
               <Calendar className="h-4 w-4" />
               <span className="text-xs font-semibold uppercase tracking-widest">
@@ -86,18 +86,19 @@ export const Contact = () => {
               </span>
             </div>
             <h3 className="mt-3 font-display text-2xl font-semibold">
-              30-min intro call
+              <span id="scheduler-title">30-min intro call</span>
             </h3>
             <p className="mt-2 text-sm text-white/65">
               A relaxed conversation about your goals and how we can help.
             </p>
 
             <div className="mt-6 grid grid-cols-2 gap-2">
-              {slots.map((s) => (
+              {contactSlots.map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => setSlot(s)}
+                  aria-pressed={slot === s}
                   className={`rounded-lg border px-3 py-2.5 text-sm font-medium transition-all ${
                     slot === s
                       ? "border-gold bg-gold text-navy-deep"

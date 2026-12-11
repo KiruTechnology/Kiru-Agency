@@ -15,6 +15,13 @@
       "when": 1796150062059,
       "tag": "0001_client_portal_accounts_and_project_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796236800000,
+      "tag": "0002_workspace_persistence_and_first_admin",
+      "breakpoints": true
     }
   ]
 }

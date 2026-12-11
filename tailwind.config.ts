@@ -13,7 +13,7 @@ export default {
     extend: {
       fontFamily: {
         sans: ["Inter", "system-ui", "sans-serif"],
-        display: ['"Playfair Display"', "Georgia", "serif"],
+        display: ['"Space Grotesk"', "Inter", "sans-serif"],
       },
       colors: {
         border: "hsl(var(--border))",

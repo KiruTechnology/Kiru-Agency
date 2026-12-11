@@ -1,9 +1,8 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { setPageMetadata } from "@/lib/metadata";
 import {
   Activity,
-  ArrowDownRight,
   ArrowRight,
-  ArrowUpRight,
   Bell,
   Building2,
   CalendarDays,
@@ -14,8 +13,10 @@ import {
   CircleDot,
   Clock3,
   Filter,
+  FolderKanban,
   LayoutDashboard,
   ListTodo,
+  LogOut,
   Menu,
   MessageCircle,
   MoreHorizontal,
@@ -48,26 +49,43 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   dateKey,
   dateOffset,
-  previewActivities,
-  previewClients,
-  previewConversations,
-  previewTasks,
-  previewTeam,
   type ActivityRecord,
   type ClientRecord,
   type ClientStatus,
   type Conversation,
+  type MeetingRequestRecord,
+  type ProjectRecord,
+  type ProjectRequestRecord,
   type TaskPriority,
   type TaskRecord,
   type TaskStatus,
   type TeamMember,
 } from "@/components/admin/adminData";
+import { useAuth } from "@/hooks/useAuth";
+import { toast } from "sonner";
+import {
+  createWorkspaceActivity,
+  createWorkspaceClient,
+  createWorkspaceConversation,
+  createWorkspaceProject,
+  createWorkspaceRequirement,
+  createWorkspaceTask,
+  linkWorkspaceClientAccount,
+  loadAdminWorkspace,
+  sendWorkspaceMessage,
+  updateWorkspaceProjectProgress,
+  updateWorkspaceTeamProfile,
+  updateWorkspaceTaskStatus,
+  updateClientMeetingRequest,
+  workspaceErrorMessage,
+} from "@/lib/workspaceData";
 
-type Section = "overview" | "clients" | "team" | "tasks" | "calendar" | "chat";
+type Section = "overview" | "clients" | "projects" | "team" | "tasks" | "calendar" | "chat";
 
 const navigation: { id: Section; label: string; icon: LucideIcon }[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "clients", label: "Clients", icon: Building2 },
+  { id: "projects", label: "Projects", icon: FolderKanban },
   { id: "team", label: "Team", icon: Users },
   { id: "tasks", label: "Tasks", icon: ListTodo },
   { id: "calendar", label: "Calendar", icon: CalendarDays },
@@ -77,6 +95,7 @@ const navigation: { id: Section; label: string; icon: LucideIcon }[] = [
 const sectionInfo: Record<Section, { title: string; description: string }> = {
   overview: { title: "Overview", description: "A clear view of work across your studio." },
   clients: { title: "Clients", description: "Relationships, services, and active work." },
+  projects: { title: "Projects", description: "Project ownership, delivery progress, and requirements." },
   team: { title: "Team", description: "People, roles, and today’s availability." },
   tasks: { title: "Tasks", description: "Keep delivery moving, one clear next step at a time." },
   calendar: { title: "Calendar", description: "Meetings, milestones, and protected focus time." },
@@ -100,16 +119,8 @@ const statusStyle: Record<TaskStatus, string> = {
 const taskStatusOptions: TaskStatus[] = ["pending", "in_progress", "completed", "cancelled"];
 const taskFilters = ["All tasks", "Pending", "In progress", "Completed", "Cancelled"] as const;
 
-function initialsFor(value: string) {
-  return value.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("");
-}
-
 function formatDate(value: string, options: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" }) {
   return new Date(`${value}T12:00:00`).toLocaleDateString("en-US", options);
-}
-
-function getInitialsTone(index: number) {
-  return ["bg-accent/20 text-gold-deep", "bg-secondary text-secondary-foreground", "bg-primary/10 text-primary", "bg-muted text-muted-foreground"][index % 4];
 }
 
 function PersonAvatar({ name, initials, tone, size = "md" }: { name?: string; initials: string; tone?: string; size?: "sm" | "md" | "lg" }) {
@@ -177,8 +188,8 @@ function WorkspaceNavigation({ active, onSelect, compact = false }: { active: Se
           <div className="flex items-center gap-2.5 rounded-md bg-primary-foreground/5 px-3 py-3">
             <span className="h-2 w-2 rounded-full bg-status-complete" />
             <div className="min-w-0">
-              <p className="truncate text-xs font-medium text-primary-foreground/85">Sample workspace</p>
-              <p className="mt-0.5 text-[10px] text-primary-foreground/45">Preview mode</p>
+              <p className="truncate text-xs font-medium text-primary-foreground/85">Kiru workspace</p>
+              <p className="mt-0.5 text-[10px] text-primary-foreground/45">Workspace data</p>
             </div>
           </div>
         </div>
@@ -196,8 +207,7 @@ function PanelHeading({ title, action, onAction }: { title: string; action?: str
   );
 }
 
-function Metric({ label, value, note, trend, icon: Icon }: { label: string; value: string; note: string; trend: "up" | "down"; icon: LucideIcon }) {
-  const TrendIcon = trend === "up" ? ArrowUpRight : ArrowDownRight;
+function Metric({ label, value, note, icon: Icon }: { label: string; value: string; note: string; icon: LucideIcon }) {
   return (
     <section className="min-w-0 border border-border bg-card p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
@@ -207,25 +217,23 @@ function Metric({ label, value, note, trend, icon: Icon }: { label: string; valu
         </div>
         <span className="grid h-9 w-9 shrink-0 place-items-center border border-border bg-background text-muted-foreground"><Icon className="h-4 w-4" /></span>
       </div>
-      <div className="mt-4 flex flex-wrap items-center gap-1.5 text-xs">
-        <span className={trend === "up" ? "inline-flex items-center gap-0.5 text-status-complete" : "inline-flex items-center gap-0.5 text-status-pending"}><TrendIcon className="h-3.5 w-3.5" />{note.split(" ")[0]}</span>
-        <span className="text-muted-foreground">{note.split(" ").slice(1).join(" ")}</span>
-      </div>
+      <p className="mt-4 text-xs text-muted-foreground">{note}</p>
     </section>
   );
 }
 
-function ClientDialog({ onSave }: { onSave: (client: Omit<ClientRecord, "id" | "initials" | "tone">) => void }) {
+function ClientDialog({ onSave }: { onSave: (client: Omit<ClientRecord, "id" | "initials" | "tone" | "projects" | "linkedAccount">) => Promise<boolean> }) {
   return (
     <Dialog>
       <DialogTrigger asChild><Button type="button" className="gap-2"><Plus className="h-4 w-4" />Add client</Button></DialogTrigger>
       <DialogContent>
-        <DialogHeader><DialogTitle>Add a client</DialogTitle><DialogDescription>Add a contact to this sample workspace.</DialogDescription></DialogHeader>
-        <form className="space-y-4" onSubmit={(event) => {
+        <DialogHeader><DialogTitle>Add a client</DialogTitle><DialogDescription>Add a client record to the workspace.</DialogDescription></DialogHeader>
+        <form className="space-y-4" onSubmit={async (event) => {
           event.preventDefault();
+          const form = event.currentTarget;
           const data = new FormData(event.currentTarget);
-          onSave({ name: String(data.get("name")), company: String(data.get("company")), email: String(data.get("email")), service: String(data.get("service")), status: String(data.get("status")) as ClientStatus, projects: 0 });
-          event.currentTarget.reset();
+          const saved = await onSave({ name: String(data.get("name")), company: String(data.get("company")), email: String(data.get("email")), service: String(data.get("service")), status: String(data.get("status")) as ClientStatus });
+          if (saved) form.reset();
         }}>
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label="Contact name"><Input name="name" placeholder="Alex Morgan" required /></FormField>
@@ -243,25 +251,28 @@ function ClientDialog({ onSave }: { onSave: (client: Omit<ClientRecord, "id" | "
   );
 }
 
-function TaskDialog({ team, onSave }: { team: TeamMember[]; onSave: (task: Omit<TaskRecord, "id">) => void }) {
+function TaskDialog({ team, projects, onSave }: { team: TeamMember[]; projects: ProjectRecord[]; onSave: (task: Omit<TaskRecord, "id">) => Promise<boolean> }) {
   return (
     <Dialog>
-      <DialogTrigger asChild><Button type="button" className="gap-2"><Plus className="h-4 w-4" />New task</Button></DialogTrigger>
+      <DialogTrigger asChild><Button type="button" className="gap-2" disabled={!projects.length}><Plus className="h-4 w-4" />New task</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Create a task</DialogTitle><DialogDescription>Set an owner and due date to get work moving.</DialogDescription></DialogHeader>
-        <form className="space-y-4" onSubmit={(event) => {
+        <form className="space-y-4" onSubmit={async (event) => {
           event.preventDefault();
-          const data = new FormData(event.currentTarget);
-          const assignee = String(data.get("assignee"));
-          const member = team.find((person) => person.name === assignee);
-          onSave({ title: String(data.get("title")), project: String(data.get("project")), client: String(data.get("client")), assignee, initials: member?.initials ?? initialsFor(assignee), status: "pending", priority: String(data.get("priority")) as TaskPriority, dueDate: String(data.get("dueDate")) });
-          event.currentTarget.reset();
+          const form = event.currentTarget;
+          const data = new FormData(form);
+          const projectId = String(data.get("projectId"));
+          const project = projects.find((item) => item.id === projectId);
+          const assigneeId = String(data.get("assigneeId") ?? "");
+          const member = team.find((person) => person.id === assigneeId);
+          if (!project) return;
+          const saved = await onSave({ title: String(data.get("title")), projectId, project: project.name, client: project.client, assigneeId: assigneeId || undefined, assignee: member?.name ?? "Unassigned", initials: member?.initials ?? "--", status: "pending", priority: String(data.get("priority")) as TaskPriority, dueDate: String(data.get("dueDate")) });
+          if (saved) form.reset();
         }}>
           <FormField label="Task name"><Input name="title" placeholder="What needs to be done?" required /></FormField>
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Project"><Input name="project" placeholder="Project name" required /></FormField>
-            <FormField label="Client"><Input name="client" placeholder="Client name" required /></FormField>
-            <FormField label="Assignee"><Select name="assignee" defaultValue={team[0]?.name}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{team.map((person) => <SelectItem key={person.id} value={person.name}>{person.name}</SelectItem>)}</SelectContent></Select></FormField>
+            <FormField label="Project"><Select name="projectId" defaultValue={projects[0]?.id}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{projects.map((project) => <SelectItem key={project.id} value={project.id}>{project.name} · {project.client}</SelectItem>)}</SelectContent></Select></FormField>
+            <FormField label="Assignee"><Select name="assigneeId" defaultValue={team[0]?.id}><SelectTrigger><SelectValue placeholder="Choose a teammate" /></SelectTrigger><SelectContent>{team.map((person) => <SelectItem key={person.id} value={person.id}>{person.name}</SelectItem>)}</SelectContent></Select></FormField>
             <FormField label="Priority"><Select name="priority" defaultValue="Medium"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="High">High</SelectItem><SelectItem value="Medium">Medium</SelectItem><SelectItem value="Low">Low</SelectItem></SelectContent></Select></FormField>
           </div>
           <FormField label="Due date"><Input name="dueDate" type="date" defaultValue={dateOffset(2)} required /></FormField>
@@ -272,7 +283,164 @@ function TaskDialog({ team, onSave }: { team: TeamMember[]; onSave: (task: Omit<
   );
 }
 
-function ActivityDialog({ selectedDate, onSave }: { selectedDate: string; onSave: (activity: Omit<ActivityRecord, "id">) => void }) {
+function ProjectDialog({ clients, onSave }: {
+  clients: ClientRecord[];
+  onSave: (project: { clientId: string; name: string; description: string; dueDate: string | null }) => Promise<boolean>;
+}) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild><Button type="button" className="gap-2" disabled={!clients.length}><Plus className="h-4 w-4" />New project</Button></DialogTrigger>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Create a project</DialogTitle><DialogDescription>Assign the project to an existing client.</DialogDescription></DialogHeader>
+        <form className="space-y-4" onSubmit={async (event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const values = new FormData(form);
+          const saved = await onSave({
+            clientId: String(values.get("clientId")),
+            name: String(values.get("name")).trim(),
+            description: String(values.get("description")).trim(),
+            dueDate: String(values.get("dueDate")) || null,
+          });
+          if (saved) form.reset();
+        }}>
+          <FormField label="Client"><Select name="clientId" defaultValue={clients[0]?.id}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{clients.map((client) => <SelectItem key={client.id} value={client.id}>{client.company}</SelectItem>)}</SelectContent></Select></FormField>
+          <FormField label="Project name"><Input name="name" required maxLength={160} /></FormField>
+          <FormField label="Description"><Textarea name="description" rows={4} maxLength={5000} /></FormField>
+          <FormField label="Target date"><Input name="dueDate" type="date" /></FormField>
+          <DialogFooter><Button type="submit">Create project</Button></DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function LinkClientAccountDialog({ client, onSave }: {
+  client: ClientRecord;
+  onSave: (clientId: string, email: string) => Promise<boolean>;
+}) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild><Button type="button" variant="outline" size="sm">Link account</Button></DialogTrigger>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Link client account</DialogTitle><DialogDescription>Link a confirmed account to {client.company}. This gives that account access to this client’s projects.</DialogDescription></DialogHeader>
+        <form className="space-y-4" onSubmit={async (event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const email = String(new FormData(form).get("email")).trim();
+          if (await onSave(client.id, email)) form.reset();
+        }}>
+          <FormField label="Confirmed account email"><Input name="email" type="email" required autoComplete="email" /></FormField>
+          <DialogFooter><Button type="submit">Link account</Button></DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function RequirementDialog({ project, onSave }: {
+  project: ProjectRecord;
+  onSave: (input: { projectId: string; title: string; description: string; requestType: "requirement" }) => Promise<boolean>;
+}) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild><Button type="button" variant="outline" size="sm" className="gap-2"><Plus className="h-3.5 w-3.5" />Add requirement</Button></DialogTrigger>
+      <DialogContent>
+        <DialogHeader><DialogTitle>New project requirement</DialogTitle><DialogDescription>Add a delivery requirement for {project.name}.</DialogDescription></DialogHeader>
+        <form className="space-y-4" onSubmit={async (event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const values = new FormData(form);
+          const saved = await onSave({
+            projectId: project.id,
+            title: String(values.get("title")).trim(),
+            description: String(values.get("description")).trim(),
+            requestType: "requirement",
+          });
+          if (saved) form.reset();
+        }}>
+          <FormField label="Requirement"><Input name="title" required minLength={3} maxLength={160} /></FormField>
+          <FormField label="Details"><Textarea name="description" rows={4} maxLength={5000} /></FormField>
+          <DialogFooter><Button type="submit">Save requirement</Button></DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ProjectProgress({ project, disabled, onSave }: {
+  project: ProjectRecord;
+  disabled: boolean;
+  onSave: (projectId: string, progress: number) => void;
+}) {
+  const [progress, setProgress] = useState(String(project.progress));
+  useEffect(() => setProgress(String(project.progress)), [project.progress]);
+  return (
+    <form className="mt-5 flex items-end gap-2" onSubmit={(event) => {
+      event.preventDefault();
+      const value = Number(progress);
+      if (Number.isInteger(value) && value >= 0 && value <= 100) onSave(project.id, value);
+    }}>
+      <div className="min-w-0 flex-1 space-y-2">
+        <Label htmlFor={`progress-${project.id}`} className="text-xs">Progress (%)</Label>
+        <Input id={`progress-${project.id}`} type="number" min={0} max={100} value={progress} onChange={(event) => setProgress(event.target.value)} disabled={disabled} />
+      </div>
+      {!disabled && <Button type="submit" variant="outline" size="sm">Update</Button>}
+    </form>
+  );
+}
+
+function ProjectsView({ projects, clients, requests, canManage, onCreate, onCreateRequirement, onProgressChange }: {
+  projects: ProjectRecord[];
+  clients: ClientRecord[];
+  requests: ProjectRequestRecord[];
+  canManage: boolean;
+  onCreate: (project: { clientId: string; name: string; description: string; dueDate: string | null }) => Promise<boolean>;
+  onCreateRequirement: (input: { projectId: string; title: string; description: string; requestType: "requirement" }) => Promise<boolean>;
+  onProgressChange: (projectId: string, progress: number) => void;
+}) {
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div><h1 className="font-display text-3xl font-semibold">Projects</h1><p className="mt-2 text-sm text-muted-foreground">Project ownership, delivery progress, and requirements.</p></div>
+        {canManage && <ProjectDialog clients={clients} onSave={onCreate} />}
+      </div>
+      <div className="grid gap-4 xl:grid-cols-2">
+        {projects.map((project) => {
+          const projectRequests = requests.filter((request) => request.projectId === project.id);
+          return (
+            <section key={project.id} className="border border-border bg-card p-5 sm:p-6">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div><p className="text-xs uppercase tracking-wide text-muted-foreground">{project.client} · {project.status}</p><h2 className="mt-2 font-display text-xl font-semibold">{project.name}</h2></div>
+                <RequirementDialog project={project} onSave={onCreateRequirement} />
+              </div>
+              <p className="mt-3 text-sm text-muted-foreground">{project.description || "No project description yet."}</p>
+              {project.dueDate && <p className="mt-3 text-xs text-muted-foreground">Target date: {project.dueDate}</p>}
+              <div className="mt-5 h-2 bg-muted" role="progressbar" aria-label={`${project.name} progress`} aria-valuenow={project.progress} aria-valuemin={0} aria-valuemax={100}>
+                <div className="h-full bg-primary" style={{ width: `${project.progress}%` }} />
+              </div>
+              <ProjectProgress project={project} disabled={!canManage} onSave={onProgressChange} />
+              <div className="mt-5 border-t border-border pt-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Requirements and requests</h3>
+                {projectRequests.length ? (
+                  <ul className="mt-3 divide-y divide-border">{projectRequests.map((request) => (
+                    <li key={request.id} className="py-3 first:pt-0 last:pb-0">
+                      <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-medium">{request.title}</p><span className="text-xs capitalize text-muted-foreground">{request.status.replace(/_/g, " ")}</span></div>
+                      <p className="mt-1 text-xs text-muted-foreground">{request.requestType === "requirement" ? "Team requirement" : "Client feature request"}{request.description ? ` · ${request.description}` : ""}</p>
+                    </li>
+                  ))}</ul>
+                ) : <p className="mt-3 text-xs text-muted-foreground">No requirements or requests yet.</p>}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+      {!projects.length && <EmptyState title="No projects yet" description={clients.length ? "Create a project to start tracking delivery." : "Create a client before adding a project."} />}
+    </div>
+  );
+}
+
+function ActivityDialog({ selectedDate, clients, onSave }: { selectedDate: string; clients: ClientRecord[]; onSave: (activity: Omit<ActivityRecord, "id">) => Promise<boolean> }) {
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(selectedDate);
   return (
@@ -280,45 +448,26 @@ function ActivityDialog({ selectedDate, onSave }: { selectedDate: string; onSave
       <DialogTrigger asChild><Button type="button" className="gap-2"><Plus className="h-4 w-4" />Add activity</Button></DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Schedule an activity</DialogTitle><DialogDescription>Add a meeting, review, focus block, or deadline.</DialogDescription></DialogHeader>
-        <form className="space-y-4" onSubmit={(event) => {
+        <form className="space-y-4" onSubmit={async (event) => {
           event.preventDefault();
-          const data = new FormData(event.currentTarget);
-          onSave({ title: String(data.get("title")), date, time: String(data.get("time")), kind: String(data.get("kind")) as ActivityRecord["kind"], people: String(data.get("people")) || "Kiru team", client: String(data.get("client")) || undefined });
-          event.currentTarget.reset();
-          setOpen(false);
+          const form = event.currentTarget;
+          const data = new FormData(form);
+          const clientId = String(data.get("clientId") ?? "");
+          const saved = await onSave({ title: String(data.get("title")), date, time: String(data.get("time")), kind: String(data.get("kind")) as ActivityRecord["kind"], people: String(data.get("people")) || "Kiru team", clientId: clientId && clientId !== "none" ? clientId : undefined, client: clients.find((client) => client.id === clientId)?.company });
+          if (saved) {
+            form.reset();
+            setOpen(false);
+          }
         }}>
           <FormField label="Activity name"><Input name="title" placeholder="Project check-in" required /></FormField>
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label="Date"><Input name="date" type="date" value={date} onChange={(event) => setDate(event.target.value)} required /></FormField>
             <FormField label="Time"><Input name="time" type="time" defaultValue="10:00" required /></FormField>
             <FormField label="Type"><Select name="kind" defaultValue="Meeting"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Meeting">Meeting</SelectItem><SelectItem value="Review">Review</SelectItem><SelectItem value="Focus time">Focus time</SelectItem><SelectItem value="Deadline">Deadline</SelectItem></SelectContent></Select></FormField>
-            <FormField label="People"><Input name="people" placeholder="Maya, Jonah" /></FormField>
+            <FormField label="Attendees or notes"><Input name="people" placeholder="Add attendees or a short note" /></FormField>
           </div>
-          <FormField label="Client (optional)"><Input name="client" placeholder="Client or project" /></FormField>
+          <FormField label="Client (optional)"><Select name="clientId" defaultValue="none"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">No client</SelectItem>{clients.map((client) => <SelectItem key={client.id} value={client.id}>{client.company}</SelectItem>)}</SelectContent></Select></FormField>
           <DialogFooter><Button type="submit">Save activity</Button></DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-function TeamDialog({ onSave }: { onSave: (member: Omit<TeamMember, "id" | "initials" | "tone" | "tasks" | "status">) => void }) {
-  return (
-    <Dialog>
-      <DialogTrigger asChild><Button type="button" className="gap-2"><Plus className="h-4 w-4" />Add teammate</Button></DialogTrigger>
-      <DialogContent>
-        <DialogHeader><DialogTitle>Add a teammate</DialogTitle><DialogDescription>Add a sample team profile to this preview.</DialogDescription></DialogHeader>
-        <form className="space-y-4" onSubmit={(event) => {
-          event.preventDefault();
-          const data = new FormData(event.currentTarget);
-          onSave({ name: String(data.get("name")), title: String(data.get("title")), email: String(data.get("email")), role: String(data.get("role")) });
-          event.currentTarget.reset();
-        }}>
-          <FormField label="Full name"><Input name="name" placeholder="Alex Morgan" required /></FormField>
-          <FormField label="Work email"><Input name="email" type="email" placeholder="alex@kiru.example" required /></FormField>
-          <FormField label="Job title"><Input name="title" placeholder="Software engineer" required /></FormField>
-          <FormField label="Workspace role"><Select name="role" defaultValue="Staff"><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="Manager">Manager</SelectItem><SelectItem value="Staff">Staff</SelectItem></SelectContent></Select></FormField>
-          <DialogFooter><Button type="submit">Add teammate</Button></DialogFooter>
         </form>
       </DialogContent>
     </Dialog>
@@ -330,7 +479,8 @@ function FormField({ label, children }: { label: string; children: React.ReactNo
 }
 
 function Overview({ clients, team, tasks, activities, onNavigate }: { clients: ClientRecord[]; team: TeamMember[]; tasks: TaskRecord[]; activities: ActivityRecord[]; onNavigate: (section: Section) => void }) {
-  const today = dateKey(new Date());
+  const todayDate = new Date();
+  const today = dateKey(todayDate);
   const openTasks = tasks.filter((task) => task.status === "pending" || task.status === "in_progress");
   const meetingsToday = activities.filter((activity) => activity.date === today).sort((a, b) => a.time.localeCompare(b.time));
   const activeClients = clients.filter((client) => client.status === "Active").length;
@@ -339,14 +489,14 @@ function Overview({ clients, team, tasks, activities, onNavigate }: { clients: C
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div><p className="eyebrow">Thursday · {formatDate(today, { month: "long", day: "numeric", year: "numeric" })}</p><h1 className="mt-3 font-display text-3xl font-semibold sm:text-4xl">{greeting}.</h1><p className="mt-2 max-w-xl text-sm text-muted-foreground">Here’s the shape of work across your studio today.</p></div>
+        <div><p className="eyebrow">{todayDate.toLocaleDateString("en-US", { weekday: "long" })} · {formatDate(today, { month: "long", day: "numeric", year: "numeric" })}</p><h1 className="mt-3 font-display text-3xl font-semibold sm:text-4xl">{greeting}.</h1><p className="mt-2 max-w-xl text-sm text-muted-foreground">Here’s the shape of work across your studio today.</p></div>
         <Button type="button" variant="outline" onClick={() => onNavigate("calendar")} className="h-10 gap-2 self-start sm:self-auto"><CalendarDays className="h-4 w-4" />Open calendar</Button>
       </div>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <Metric label="Active clients" value={String(activeClients).padStart(2, "0")} note="+2 this quarter" trend="up" icon={Building2} />
-        <Metric label="Open tasks" value={String(openTasks.length).padStart(2, "0")} note="+3 this week" trend="up" icon={ListTodo} />
-        <Metric label="Completed" value={String(completed).padStart(2, "0")} note="+12% this month" trend="up" icon={CheckCircle2} />
-        <Metric label="Team online" value={String(team.filter((person) => person.status === "Available").length).padStart(2, "0")} note="of {team.length} teammates" trend="down" icon={Users} />
+        <Metric label="Active clients" value={String(activeClients).padStart(2, "0")} note="Current client relationships" icon={Building2} />
+        <Metric label="Open tasks" value={String(openTasks.length).padStart(2, "0")} note="Pending or in progress" icon={ListTodo} />
+        <Metric label="Completed" value={String(completed).padStart(2, "0")} note="Completed tasks" icon={CheckCircle2} />
+        <Metric label="Active teammates" value={String(team.filter((person) => person.status === "Active").length).padStart(2, "0")} note={`of ${team.length} workspace members`} icon={Users} />
       </div>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(300px,0.9fr)]">
         <section className="min-w-0 border border-border bg-card">
@@ -397,7 +547,7 @@ function TaskRow({ task, onStatusChange, compact = false }: { task: TaskRecord; 
       <div className="hidden min-w-[100px] items-center gap-2 md:flex"><PersonAvatar name={task.assignee} initials={task.initials} size="sm" /><span className="truncate text-xs text-muted-foreground">{task.assignee.split(" ")[0]}</span></div>
       {!compact && <div className="hidden sm:block"><PriorityBadge priority={task.priority} /></div>}
       {compact ? <StatusBadge status={task.status} /> : <TaskStatusSelect value={task.status} onChange={onStatusChange} />}
-      {!compact && <span className="hidden w-16 text-right text-xs text-muted-foreground lg:block">{formatDate(task.dueDate)}</span>}
+      {!compact && <span className="hidden w-16 text-right text-xs text-muted-foreground lg:block">{task.dueDate ? formatDate(task.dueDate) : "No date"}</span>}
     </div>
   );
 }
@@ -416,12 +566,19 @@ function ActivityRow({ activity }: { activity: ActivityRecord }) {
   </div>;
 }
 
-function ClientsView({ clients, onSave, search }: { clients: ClientRecord[]; onSave: (client: Omit<ClientRecord, "id" | "initials" | "tone">) => void; search: string }) {
+function ClientsView({ clients, canManage, canLink, onSave, onLink, search }: {
+  clients: ClientRecord[];
+  canManage: boolean;
+  canLink: boolean;
+  onSave: (client: Omit<ClientRecord, "id" | "initials" | "tone" | "projects" | "linkedAccount">) => Promise<boolean>;
+  onLink: (clientId: string, email: string) => Promise<boolean>;
+  search: string;
+}) {
   const [statusFilter, setStatusFilter] = useState("All relationships");
   const filtered = clients.filter((client) => `${client.name} ${client.company} ${client.email} ${client.service}`.toLowerCase().includes(search.toLowerCase()) && (statusFilter === "All relationships" || client.status === statusFilter));
   return (
     <div className="space-y-5">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><div><h1 className="font-display text-3xl font-semibold">Clients</h1><p className="mt-2 text-sm text-muted-foreground">A thoughtful view of every relationship.</p></div><ClientDialog onSave={onSave} /></div>
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><div><h1 className="font-display text-3xl font-semibold">Clients</h1><p className="mt-2 text-sm text-muted-foreground">A thoughtful view of every relationship.</p></div>{canManage && <ClientDialog onSave={onSave} />}</div>
       <div className="flex flex-col gap-3 border border-border bg-card p-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2 text-sm"><span className="font-medium">{filtered.length}</span><span className="text-muted-foreground">clients</span></div>
         <div className="flex flex-col gap-2 sm:flex-row">
@@ -431,11 +588,11 @@ function ClientsView({ clients, onSave, search }: { clients: ClientRecord[]; onS
       </div>
       <section className="overflow-hidden border border-border bg-card">
         <div className="overflow-x-auto"><table className="w-full min-w-[700px] text-left">
-          <thead><tr className="border-b border-border bg-muted/40 text-[11px] font-medium uppercase tracking-wider text-muted-foreground"><th className="px-5 py-3">Client</th><th className="px-4 py-3">Service</th><th className="px-4 py-3">Projects</th><th className="px-4 py-3">Relationship</th><th className="px-5 py-3 text-right">Contact</th></tr></thead>
+          <thead><tr className="border-b border-border bg-muted/40 text-[11px] font-medium uppercase tracking-wider text-muted-foreground"><th className="px-5 py-3">Client</th><th className="px-4 py-3">Service</th><th className="px-4 py-3">Projects</th><th className="px-4 py-3">Relationship</th><th className="px-5 py-3 text-right">Contact</th>{canLink && <th className="px-4 py-3">Portal access</th>}</tr></thead>
           <tbody className="divide-y divide-border">{filtered.map((client) => <tr key={client.id} className="transition-colors hover:bg-muted/30">
             <td className="px-5 py-4"><div className="flex items-center gap-3"><span className={`grid h-10 w-10 shrink-0 place-items-center text-xs font-semibold ${client.tone}`}>{client.initials}</span><div><p className="font-medium text-sm">{client.company}</p><p className="mt-1 text-xs text-muted-foreground">{client.name}</p></div></div></td>
             <td className="px-4 py-4 text-sm text-muted-foreground">{client.service}</td><td className="px-4 py-4 text-sm">{client.projects}</td>
-            <td className="px-4 py-4"><ClientStatusBadge status={client.status} /></td><td className="px-5 py-4 text-right"><a className="text-sm text-primary underline-offset-4 hover:underline" href={`mailto:${client.email}`}>{client.email}</a></td>
+            <td className="px-4 py-4"><ClientStatusBadge status={client.status} /></td><td className="px-5 py-4 text-right"><a className="text-sm text-primary underline-offset-4 hover:underline" href={`mailto:${client.email}`}>{client.email}</a></td>{canLink && <td className="px-4 py-4">{client.linkedAccount ? <Badge variant="secondary">Linked</Badge> : <LinkClientAccountDialog client={client} onSave={onLink} />}</td>}
           </tr>)}</tbody>
         </table></div>
         {!filtered.length && <EmptyState title="No clients found" description="Try a different search or relationship filter." />}
@@ -449,16 +606,45 @@ function ClientStatusBadge({ status }: { status: ClientStatus }) {
   return <Badge variant="outline" className={styles[status]}>{status}</Badge>;
 }
 
-function TeamView({ team, onSave, search }: { team: TeamMember[]; onSave: (member: Omit<TeamMember, "id" | "initials" | "tone" | "tasks" | "status">) => void; search: string }) {
+function TeamProfileDialog({ member, onSave }: {
+  member: TeamMember;
+  onSave: (input: { userId: string; fullName: string; jobTitle: string }) => Promise<boolean>;
+}) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild><Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" aria-label={`Edit ${member.name}`}><MoreHorizontal className="h-4 w-4" /></Button></DialogTrigger>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Edit teammate profile</DialogTitle><DialogDescription>Role assignments are managed separately from profile details.</DialogDescription></DialogHeader>
+        <form className="space-y-4" onSubmit={async (event) => {
+          event.preventDefault();
+          const form = event.currentTarget;
+          const values = new FormData(form);
+          const saved = await onSave({
+            userId: member.id,
+            fullName: String(values.get("fullName")).trim(),
+            jobTitle: String(values.get("jobTitle")).trim(),
+          });
+          if (saved) form.reset();
+        }}>
+          <FormField label="Full name"><Input name="fullName" defaultValue={member.name} required maxLength={120} /></FormField>
+          <FormField label="Job title"><Input name="jobTitle" defaultValue={member.title} maxLength={120} /></FormField>
+          <DialogFooter><Button type="submit">Save profile</Button></DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function TeamView({ team, canManage, onUpdate, search }: { team: TeamMember[]; canManage: boolean; onUpdate: (input: { userId: string; fullName: string; jobTitle: string }) => Promise<boolean>; search: string }) {
   const filtered = team.filter((person) => `${person.name} ${person.title} ${person.email} ${person.role}`.toLowerCase().includes(search.toLowerCase()));
   return (
     <div className="space-y-5">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><div><h1 className="font-display text-3xl font-semibold">Team</h1><p className="mt-2 text-sm text-muted-foreground">The people building thoughtful products together.</p></div><TeamDialog onSave={onSave} /></div>
+      <div><h1 className="font-display text-3xl font-semibold">Team</h1><p className="mt-2 text-sm text-muted-foreground">The people building thoughtful products together.</p></div>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {filtered.map((member) => <section key={member.id} className="border border-border bg-card p-5">
-          <div className="flex items-start justify-between"><div className="flex items-center gap-3"><PersonAvatar name={member.name} initials={member.initials} tone={member.tone} size="lg" /><div><h2 className="font-medium">{member.name}</h2><p className="mt-1 text-xs text-muted-foreground">{member.title}</p></div></div><Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" aria-label={`More options for ${member.name}`}><MoreHorizontal className="h-4 w-4" /></Button></div>
+          <div className="flex items-start justify-between"><div className="flex items-center gap-3"><PersonAvatar name={member.name} initials={member.initials} tone={member.tone} size="lg" /><div><h2 className="font-medium">{member.name}</h2><p className="mt-1 text-xs text-muted-foreground">{member.title}</p></div></div>{canManage && <TeamProfileDialog member={member} onSave={onUpdate} />}</div>
           <div className="mt-5 flex items-center justify-between border-t border-border pt-4"><span className="text-xs text-muted-foreground">Workspace role</span><Badge variant="secondary" className="rounded-sm">{member.role}</Badge></div>
-          <div className="mt-3 flex items-center justify-between"><span className="text-xs text-muted-foreground">Availability</span><span className="inline-flex items-center gap-2 text-xs"><span className={`h-2 w-2 rounded-full ${member.status === "Available" ? "bg-status-complete" : member.status === "Away" ? "bg-muted-foreground/40" : "bg-status-pending"}`} />{member.status}</span></div>
+          <div className="mt-3 flex items-center justify-between"><span className="text-xs text-muted-foreground">Account status</span><span className="inline-flex items-center gap-2 text-xs"><span className={`h-2 w-2 rounded-full ${member.status === "Active" ? "bg-status-complete" : member.status === "Inactive" ? "bg-muted-foreground/40" : "bg-status-pending"}`} />{member.status}</span></div>
           <div className="mt-3 flex items-center justify-between"><span className="text-xs text-muted-foreground">Open tasks</span><span className="text-sm font-medium tabular-nums">{member.tasks}</span></div>
           <a className="mt-4 block truncate border-t border-border pt-4 text-xs text-muted-foreground hover:text-primary" href={`mailto:${member.email}`}>{member.email}</a>
         </section>)}
@@ -468,7 +654,7 @@ function TeamView({ team, onSave, search }: { team: TeamMember[]; onSave: (membe
   );
 }
 
-function TasksView({ tasks, team, onSave, onStatusChange, search }: { tasks: TaskRecord[]; team: TeamMember[]; onSave: (task: Omit<TaskRecord, "id">) => void; onStatusChange: (id: string, status: TaskStatus) => void; search: string }) {
+function TasksView({ tasks, team, projects, canManage, onSave, onStatusChange, search }: { tasks: TaskRecord[]; team: TeamMember[]; projects: ProjectRecord[]; canManage: boolean; onSave: (task: Omit<TaskRecord, "id">) => Promise<boolean>; onStatusChange: (id: string, status: TaskStatus) => void; search: string }) {
   const [filter, setFilter] = useState<(typeof taskFilters)[number]>("All tasks");
   const filtered = tasks.filter((task) => {
     const matchesText = `${task.title} ${task.project} ${task.client} ${task.assignee}`.toLowerCase().includes(search.toLowerCase());
@@ -478,7 +664,7 @@ function TasksView({ tasks, team, onSave, onStatusChange, search }: { tasks: Tas
   const counts = taskFilters.map((label) => ({ label, count: label === "All tasks" ? tasks.length : tasks.filter((task) => statusCopy[task.status] === label).length }));
   return (
     <div className="space-y-5">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><div><h1 className="font-display text-3xl font-semibold">Tasks</h1><p className="mt-2 text-sm text-muted-foreground">Make ownership, priority, and progress visible.</p></div><TaskDialog team={team} onSave={onSave} /></div>
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><div><h1 className="font-display text-3xl font-semibold">Tasks</h1><p className="mt-2 text-sm text-muted-foreground">Make ownership, priority, and progress visible.</p></div>{canManage && <TaskDialog team={team} projects={projects} onSave={onSave} />}</div>
       <div className="flex gap-1 overflow-x-auto border-b border-border" role="tablist" aria-label="Filter tasks">
         {counts.map(({ label, count }) => <Button key={label} type="button" variant="ghost" role="tab" aria-selected={filter === label} onClick={() => setFilter(label)} className={`h-10 shrink-0 gap-2 rounded-none border-b-2 px-3 text-xs ${filter === label ? "border-primary text-primary" : "border-transparent text-muted-foreground"}`}>{label}<span className="rounded-sm bg-muted px-1.5 py-0.5 text-[10px]">{count}</span></Button>)}
       </div>
@@ -491,7 +677,14 @@ function TasksView({ tasks, team, onSave, onStatusChange, search }: { tasks: Tas
   );
 }
 
-function CalendarView({ activities, onSave }: { activities: ActivityRecord[]; onSave: (activity: Omit<ActivityRecord, "id">) => void }) {
+function CalendarView({ activities, clients, meetingRequests, canManage, onSave, onMeetingStatus }: {
+  activities: ActivityRecord[];
+  clients: ClientRecord[];
+  meetingRequests: MeetingRequestRecord[];
+  canManage: boolean;
+  onSave: (activity: Omit<ActivityRecord, "id">) => Promise<boolean>;
+  onMeetingStatus: (requestId: string, status: "approved" | "declined") => void;
+}) {
   const [cursor, setCursor] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   const [selectedDate, setSelectedDate] = useState(() => dateKey(new Date()));
   const days = useMemo(() => {
@@ -506,7 +699,7 @@ function CalendarView({ activities, onSave }: { activities: ActivityRecord[]; on
   const moveMonth = (amount: number) => setCursor((month) => new Date(month.getFullYear(), month.getMonth() + amount, 1));
   return (
     <div className="space-y-5">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><div><h1 className="font-display text-3xl font-semibold">Calendar</h1><p className="mt-2 text-sm text-muted-foreground">Make room for the conversations that move work forward.</p></div><ActivityDialog selectedDate={selectedDate} onSave={onSave} /></div>
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><div><h1 className="font-display text-3xl font-semibold">Calendar</h1><p className="mt-2 text-sm text-muted-foreground">Make room for the conversations that move work forward.</p></div><ActivityDialog selectedDate={selectedDate} clients={clients} onSave={onSave} /></div>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(290px,0.75fr)]">
         <section className="min-w-0 border border-border bg-card">
           <div className="flex items-center justify-between border-b border-border px-4 py-4 sm:px-5"><div><h2 className="font-display text-lg font-semibold">{monthLabel}</h2><p className="mt-1 text-xs text-muted-foreground">{activities.length} scheduled activities</p></div><div className="flex gap-1"><Button type="button" variant="outline" size="icon" className="h-8 w-8" onClick={() => moveMonth(-1)} aria-label="Previous month"><ChevronLeft className="h-4 w-4" /></Button><Button type="button" variant="outline" size="icon" className="h-8 w-8" onClick={() => { setCursor(new Date()); setSelectedDate(today); }} aria-label="Go to today">Today</Button><Button type="button" variant="outline" size="icon" className="h-8 w-8" onClick={() => moveMonth(1)} aria-label="Next month"><ChevronRight className="h-4 w-4" /></Button></div></div>
@@ -528,9 +721,20 @@ function CalendarView({ activities, onSave }: { activities: ActivityRecord[]; on
         <section className="border border-border bg-card">
           <div className="border-b border-border px-5 py-4"><p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Selected day</p><h2 className="mt-1 font-display text-lg font-semibold">{formatDate(selectedDate, { weekday: "long", month: "long", day: "numeric" })}</h2></div>
           {selectedActivities.length ? <div className="divide-y divide-border">{selectedActivities.map((activity) => <ActivityRow key={activity.id} activity={activity} />)}</div> : <div className="px-5 py-9 text-center"><span className="mx-auto grid h-10 w-10 place-items-center border border-border text-muted-foreground"><CalendarDays className="h-4 w-4" /></span><p className="mt-3 text-sm font-medium">Nothing on the calendar</p><p className="mt-1 text-xs text-muted-foreground">Leave the day open, or add an activity.</p></div>}
-          <div className="border-t border-border p-4"><ActivityDialog selectedDate={selectedDate} onSave={onSave} /></div>
+          <div className="border-t border-border p-4"><ActivityDialog selectedDate={selectedDate} clients={clients} onSave={onSave} /></div>
         </section>
       </div>
+      <section className="border border-border bg-card">
+        <div className="border-b border-border px-5 py-4"><h2 className="font-display text-lg font-semibold">Client meeting requests</h2></div>
+        {meetingRequests.length ? (
+          <ul className="divide-y divide-border">{meetingRequests.map((request) => (
+            <li key={request.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+              <div className="min-w-0"><p className="text-sm font-medium">{request.project} · {request.client}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(request.requestedAt).toLocaleString()} · {request.durationMinutes} min · {request.status}</p>{request.message && <p className="mt-2 text-sm text-muted-foreground">{request.message}</p>}</div>
+              {canManage && request.status === "pending" && <div className="flex gap-2"><Button type="button" size="sm" onClick={() => onMeetingStatus(request.id, "approved")}>Approve</Button><Button type="button" size="sm" variant="outline" onClick={() => onMeetingStatus(request.id, "declined")}>Decline</Button></div>}
+            </li>
+          ))}</ul>
+        ) : <p className="px-5 py-8 text-sm text-muted-foreground">No client meeting requests.</p>}
+      </section>
     </div>
   );
 }
@@ -539,25 +743,56 @@ function CalendarLegend({ color, label }: { color: string; label: string }) {
   return <span className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground sm:text-xs"><span className={`h-2 w-2 rounded-full ${color}`} />{label}</span>;
 }
 
-function ChatView({ conversations, setConversations, search }: { conversations: Conversation[]; setConversations: React.Dispatch<React.SetStateAction<Conversation[]>>; search: string }) {
+function ChatView({ conversations, onSendMessage, onCreateConversation, canCreate, search }: {
+  conversations: Conversation[];
+  onSendMessage: (conversationId: string, text: string) => Promise<void>;
+  onCreateConversation: (title: string) => Promise<string>;
+  canCreate: boolean;
+  search: string;
+}) {
   const [selectedId, setSelectedId] = useState(conversations[0]?.id ?? "");
   const [draft, setDraft] = useState("");
   const visibleConversations = conversations.filter((conversation) => `${conversation.title} ${conversation.subtitle}`.toLowerCase().includes(search.toLowerCase()));
   const selected = conversations.find((conversation) => conversation.id === selectedId) ?? visibleConversations[0];
-  const sendMessage = (event: React.FormEvent<HTMLFormElement>) => {
+  const sendMessage = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const text = draft.trim();
     if (!text || !selected) return;
-    const message = { id: `message-${Date.now()}`, author: "You", initials: "EA", text, time: new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }), mine: true };
-    setConversations((items) => items.map((conversation) => conversation.id === selected.id ? { ...conversation, messages: [...conversation.messages, message] } : conversation));
-    setDraft("");
+    try {
+      await onSendMessage(selected.id, text);
+      setDraft("");
+    } catch (caught) {
+      toast.error(workspaceErrorMessage(caught));
+    }
   };
   return (
     <div className="space-y-5">
       <div><h1 className="font-display text-3xl font-semibold">Team chat</h1><p className="mt-2 text-sm text-muted-foreground">Keep decisions close to the people doing the work.</p></div>
       <section className="grid min-h-[620px] overflow-hidden border border-border bg-card lg:grid-cols-[280px_minmax(0,1fr)]">
         <aside className="border-b border-border lg:border-b-0 lg:border-r">
-          <div className="flex items-center justify-between border-b border-border px-4 py-4"><div><h2 className="font-medium">Conversations</h2><p className="mt-1 text-[11px] text-muted-foreground">3 active threads</p></div><Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label="Start a conversation"><Plus className="h-4 w-4" /></Button></div>
+          <div className="flex items-center justify-between border-b border-border px-4 py-4"><div><h2 className="font-medium">Conversations</h2><p className="mt-1 text-[11px] text-muted-foreground">{conversations.length} saved threads</p></div>
+            <Dialog>
+              <DialogTrigger asChild><Button type="button" variant="ghost" size="icon" className="h-8 w-8" aria-label="Start a conversation" disabled={!canCreate}><Plus className="h-4 w-4" /></Button></DialogTrigger>
+              <DialogContent>
+                <DialogHeader><DialogTitle>Start a conversation</DialogTitle><DialogDescription>Create a shared workspace thread.</DialogDescription></DialogHeader>
+                <form className="space-y-4" onSubmit={async (event) => {
+                  event.preventDefault();
+                  const form = event.currentTarget;
+                  const values = new FormData(form);
+                  try {
+                    const id = await onCreateConversation(String(values.get("title")).trim());
+                    setSelectedId(id);
+                    form.reset();
+                  } catch (caught) {
+                    toast.error(workspaceErrorMessage(caught));
+                  }
+                }}>
+                  <FormField label="Conversation name"><Input name="title" required maxLength={120} /></FormField>
+                  <DialogFooter><Button type="submit">Create conversation</Button></DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
           <div className="flex gap-2 overflow-x-auto p-2 lg:block lg:space-y-1 lg:overflow-visible">
             {visibleConversations.map((conversation) => <Button key={conversation.id} type="button" variant="ghost" onClick={() => setSelectedId(conversation.id)} aria-pressed={selected?.id === conversation.id} className={`h-auto min-w-[210px] justify-start gap-3 whitespace-normal px-3 py-3 text-left lg:w-full ${selected?.id === conversation.id ? "bg-muted" : "hover:bg-muted/60"}`}>
               <span className={`grid h-10 w-10 shrink-0 place-items-center text-xs font-semibold ${conversation.tone}`}>{conversation.initials}</span><span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium">{conversation.title}</span><span className="mt-1 block truncate text-[10px] font-normal text-muted-foreground">{conversation.subtitle}</span></span>{conversation.unread ? <span className="grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1 text-[10px] font-semibold text-navy">{conversation.unread}</span> : null}
@@ -568,7 +803,7 @@ function ChatView({ conversations, setConversations, search }: { conversations: 
         {selected ? <div className="flex min-h-[440px] min-w-0 flex-col">
           <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5"><div className="flex min-w-0 items-center gap-3"><span className={`grid h-9 w-9 shrink-0 place-items-center text-[10px] font-semibold ${selected.tone}`}>{selected.initials}</span><div className="min-w-0"><h2 className="truncate text-sm font-semibold">{selected.title}</h2><p className="mt-0.5 truncate text-[11px] text-muted-foreground">{selected.subtitle}</p></div></div><Badge variant="outline" className="hidden shrink-0 sm:inline-flex">Internal</Badge></div>
           <div className="flex-1 space-y-5 overflow-y-auto bg-muted/20 px-4 py-5 sm:px-6">
-            <div className="mx-auto w-fit border border-border bg-card px-3 py-1.5 text-[10px] text-muted-foreground">Today</div>
+            <div className="mx-auto w-fit border border-border bg-card px-3 py-1.5 text-[10px] text-muted-foreground">Messages</div>
             {selected.messages.map((message) => <div key={message.id} className={`flex max-w-[90%] gap-2.5 sm:max-w-[80%] ${message.mine ? "ml-auto flex-row-reverse" : ""}`}>
               <PersonAvatar name={message.author} initials={message.initials} size="sm" tone={message.mine ? "bg-primary text-primary-foreground" : undefined} />
               <div className={`min-w-0 ${message.mine ? "text-right" : ""}`}><div className={`mb-1 flex items-baseline gap-2 text-[10px] ${message.mine ? "justify-end" : ""}`}><span className="font-medium">{message.author}</span><span className="text-muted-foreground">{message.time}</span></div><p className={`break-words border px-3 py-2.5 text-left text-xs leading-relaxed ${message.mine ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card"}`}>{message.text}</p></div>
@@ -586,24 +821,125 @@ function EmptyState({ title, description }: { title: string; description: string
 }
 
 export default function Admin() {
+  useEffect(() => {
+    setPageMetadata({
+      title: "Command Centre — Kiru Tech",
+      description: "Kiru Tech internal command centre.",
+      robots: "noindex, nofollow",
+    });
+  }, []);
+  const { user, role, signOut } = useAuth();
   const [activeSection, setActiveSection] = useState<Section>("overview");
   const [search, setSearch] = useState("");
-  const [clients, setClients] = useState(previewClients);
-  const [team, setTeam] = useState(previewTeam);
-  const [tasks, setTasks] = useState(previewTasks);
-  const [activities, setActivities] = useState(previewActivities);
-  const [conversations, setConversations] = useState(previewConversations);
+  const [clients, setClients] = useState<ClientRecord[]>([]);
+  const [projects, setProjects] = useState<ProjectRecord[]>([]);
+  const [projectRequests, setProjectRequests] = useState<ProjectRequestRecord[]>([]);
+  const [meetingRequests, setMeetingRequests] = useState<MeetingRequestRecord[]>([]);
+  const [team, setTeam] = useState<TeamMember[]>([]);
+  const [tasks, setTasks] = useState<TaskRecord[]>([]);
+  const [activities, setActivities] = useState<ActivityRecord[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const section = sectionInfo[activeSection];
+  const canManage = role === "admin" || role === "manager";
 
-  const addClient = (client: Omit<ClientRecord, "id" | "initials" | "tone">) => setClients((items) => [{ ...client, id: `client-${Date.now()}`, initials: initialsFor(client.company), tone: getInitialsTone(items.length) }, ...items]);
-  const addTeamMember = (member: Omit<TeamMember, "id" | "initials" | "tone" | "tasks" | "status">) => setTeam((items) => [{ ...member, id: `member-${Date.now()}`, initials: initialsFor(member.name), tone: getInitialsTone(items.length), tasks: 0, status: "Available" }, ...items]);
-  const addTask = (task: Omit<TaskRecord, "id">) => setTasks((items) => [{ ...task, id: `task-${Date.now()}` }, ...items]);
-  const changeTaskStatus = (id: string, status: TaskStatus) => setTasks((items) => items.map((task) => task.id === id ? { ...task, status } : task));
-  const addActivity = (activity: Omit<ActivityRecord, "id">) => setActivities((items) => [...items, { ...activity, id: `activity-${Date.now()}` }]);
+  const refreshWorkspace = useCallback(async (showLoading = true) => {
+    if (!user) {
+      setLoading(false);
+      return false;
+    }
+    if (showLoading) setLoading(true);
+    setLoadError("");
+    try {
+      const workspace = await loadAdminWorkspace(user.id);
+      setClients(workspace.clients);
+      setProjects(workspace.projects);
+      setProjectRequests(workspace.projectRequests);
+      setMeetingRequests(workspace.meetingRequests);
+      setTeam(workspace.team);
+      setTasks(workspace.tasks);
+      setActivities(workspace.activities);
+      setConversations(workspace.conversations);
+      return true;
+    } catch (caught) {
+      const message = workspaceErrorMessage(caught);
+      setLoadError(message);
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  }, [user]);
+
+  useEffect(() => { void refreshWorkspace(); }, [refreshWorkspace]);
+
+  const mutate = async (operation: () => Promise<unknown>): Promise<boolean> => {
+    try {
+      await operation();
+      if (!(await refreshWorkspace(false))) return false;
+      toast.success("Changes saved.");
+      return true;
+    } catch (caught) {
+      toast.error(workspaceErrorMessage(caught));
+      return false;
+    }
+  };
+  const addClient = (client: Omit<ClientRecord, "id" | "initials" | "tone" | "projects" | "linkedAccount">) =>
+    mutate(async () => {
+      if (!user) throw new Error("Sign in to add a client.");
+      await createWorkspaceClient(client, user.id);
+    });
+  const linkClientAccount = (clientId: string, email: string) =>
+    mutate(() => linkWorkspaceClientAccount(clientId, email));
+  const addProject = (project: { clientId: string; name: string; description: string; dueDate: string | null }) =>
+    mutate(async () => {
+      if (!user) throw new Error("Sign in to create a project.");
+      await createWorkspaceProject(project, user.id);
+    });
+  const addRequirement = (request: { projectId: string; title: string; description: string; requestType: "requirement" }) =>
+    mutate(async () => {
+      if (!user) throw new Error("Sign in to add a requirement.");
+      await createWorkspaceRequirement(request, user.id);
+    });
+  const changeProjectProgress = (projectId: string, progress: number) =>
+    mutate(() => updateWorkspaceProjectProgress(projectId, progress));
+  const updateTeamProfile = (profile: { userId: string; fullName: string; jobTitle: string }) =>
+    mutate(() => updateWorkspaceTeamProfile(profile));
+  const addTask = (task: Omit<TaskRecord, "id">) =>
+    mutate(async () => {
+      if (!user) throw new Error("Sign in to create a task.");
+      await createWorkspaceTask(task, user.id);
+    });
+  const changeTaskStatus = (id: string, status: TaskStatus) =>
+    mutate(() => updateWorkspaceTaskStatus(id, status));
+  const addActivity = (activity: Omit<ActivityRecord, "id">) =>
+    mutate(async () => {
+      if (!user) throw new Error("Sign in to schedule an activity.");
+      await createWorkspaceActivity(activity, user.id);
+    });
+  const updateMeetingStatus = (requestId: string, status: "approved" | "declined") =>
+    mutate(() => updateClientMeetingRequest(requestId, status));
+  const sendMessage = async (conversationId: string, text: string) => {
+    if (!user) throw new Error("Sign in to send a message.");
+    await sendWorkspaceMessage(conversationId, text, user.id);
+    await refreshWorkspace(false);
+  };
+  const addConversation = async (title: string) => {
+    if (!user) throw new Error("Sign in to create a conversation.");
+    const id = await createWorkspaceConversation(title, user.id);
+    await refreshWorkspace(false);
+    toast.success("Conversation created.");
+    return id;
+  };
   const selectSection = (nextSection: Section) => { setActiveSection(nextSection); setSearch(""); };
+
+  if (loading) {
+    return <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">Loading your saved workspace…</div>;
+  }
 
   return (
     <div className="min-h-screen bg-muted/40 text-foreground">
+      <a className="skip-link" href="#admin-main">Skip to workspace content</a>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col bg-navy lg:flex"><WorkspaceNavigation active={activeSection} onSelect={selectSection} /></aside>
       <div className="min-w-0 lg:pl-[248px]">
         <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between gap-3 border-b border-border bg-background/95 px-4 backdrop-blur sm:px-6 lg:px-8">
@@ -616,19 +952,23 @@ export default function Admin() {
             <div className="relative hidden w-48 md:block xl:w-64"><Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search workspace" aria-label="Search workspace" className="h-9 pl-9 text-xs" /></div>
             <Button type="button" variant="ghost" size="icon" className="relative h-9 w-9 text-muted-foreground" aria-label="Notifications"><Bell className="h-4 w-4" /><span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-gold" /></Button>
             <span className="hidden h-7 w-px bg-border sm:block" />
-            <div className="flex items-center gap-2"><span className="grid h-8 w-8 place-items-center bg-primary text-[10px] font-semibold text-primary-foreground">KT</span><span className="hidden text-xs font-medium sm:inline">Kiru team</span></div>
+            <Button asChild type="button" variant="outline" size="sm"><Link to="/account">Account</Link></Button>
+            <div className="flex items-center gap-2"><span className="grid h-8 w-8 place-items-center bg-primary text-[10px] font-semibold text-primary-foreground">{user?.email?.slice(0, 2).toUpperCase() ?? "KT"}</span><span className="hidden max-w-36 truncate text-xs font-medium sm:inline">{user?.email}</span></div>
+            <Button type="button" variant="ghost" size="icon" aria-label="Sign out" onClick={() => void signOut()}><LogOut className="h-4 w-4" /></Button>
             <Button asChild type="button" variant="outline" size="sm" className="hidden sm:inline-flex"><Link to="/">Public site</Link></Button>
           </div>
         </header>
-        <main className="mx-auto max-w-[1440px] p-4 sm:p-6 lg:p-8">
+        <main id="admin-main" tabIndex={-1} className="mx-auto max-w-[1440px] p-4 sm:p-6 lg:p-8">
           <div className="mb-4 flex gap-2 md:hidden"><div className="relative min-w-0 flex-1"><Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search this view" aria-label="Search this view" className="h-9 pl-9 text-xs" /></div><Button asChild type="button" variant="outline" size="sm" className="shrink-0"><Link to="/">Site</Link></Button></div>
+          {loadError && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"><span>Could not load workspace data: {loadError}</span><Button type="button" variant="outline" size="sm" onClick={() => void refreshWorkspace()}>Retry</Button></div>}
           {activeSection === "overview" && <Overview clients={clients} team={team} tasks={tasks} activities={activities} onNavigate={selectSection} />}
-          {activeSection === "clients" && <ClientsView clients={clients} onSave={addClient} search={search} />}
-          {activeSection === "team" && <TeamView team={team} onSave={addTeamMember} search={search} />}
-          {activeSection === "tasks" && <TasksView tasks={tasks} team={team} onSave={addTask} onStatusChange={changeTaskStatus} search={search} />}
-          {activeSection === "calendar" && <CalendarView activities={activities} onSave={addActivity} />}
-          {activeSection === "chat" && <ChatView conversations={conversations} setConversations={setConversations} search={search} />}
-          <p className="mt-8 border-t border-border pt-4 text-center text-[10px] text-muted-foreground">Preview workspace · sample data resets when you refresh.</p>
+          {activeSection === "clients" && <ClientsView clients={clients} canManage={canManage} canLink={role === "admin"} onSave={addClient} onLink={linkClientAccount} search={search} />}
+          {activeSection === "projects" && <ProjectsView projects={projects} clients={clients} requests={projectRequests} canManage={canManage} onCreate={addProject} onCreateRequirement={addRequirement} onProgressChange={changeProjectProgress} />}
+          {activeSection === "team" && <TeamView team={team} canManage={role === "admin"} onUpdate={updateTeamProfile} search={search} />}
+          {activeSection === "tasks" && <TasksView tasks={tasks} team={team} projects={projects} canManage={canManage} onSave={addTask} onStatusChange={changeTaskStatus} search={search} />}
+          {activeSection === "calendar" && <CalendarView activities={activities} clients={clients} meetingRequests={meetingRequests} canManage={canManage} onSave={addActivity} onMeetingStatus={updateMeetingStatus} />}
+          {activeSection === "chat" && <ChatView conversations={conversations} onSendMessage={sendMessage} onCreateConversation={addConversation} canCreate={canManage} search={search} />}
+          <p className="mt-8 border-t border-border pt-4 text-center text-[10px] text-muted-foreground">Workspace records are saved to Kiru Cloud.</p>
         </main>
       </div>
     </div>

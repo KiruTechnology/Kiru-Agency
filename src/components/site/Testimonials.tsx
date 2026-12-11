@@ -1,69 +1,53 @@
-import { Quote, ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowRight, Quote } from "lucide-react";
+import { MagneticButton } from "@/components/site/MagneticButton";
+import { testimonials } from "@/data/testimonials";
 
-const testimonials = [
-  {
-    quote:
-      "Kiru Tech shipped our MVP in six weeks and it just worked. Their product instincts saved us from building the wrong thing twice.",
-    name: "Amelia Chen",
-    role: "Founder, Northlake",
-  },
-  {
-    quote:
-      "The most thoughtful engineering partner we've worked with. Architecture decisions today still hold up two years later at 50x the load.",
-    name: "Marcus Reid",
-    role: "CTO, Lendly",
-  },
-  {
-    quote:
-      "They communicate like an in-house team and execute like a senior agency. Genuinely rare combination.",
-    name: "Priya Anand",
-    role: "Head of Product, Atlas",
-  },
-];
-
-export const Testimonials = () => {
-  return (
-    <section id="stories" className="py-24 md:py-32">
-      <div className="container-kiru">
-        <div className="mx-auto max-w-2xl text-center">
-          <span className="eyebrow">Stories</span>
-          <h2 className="mt-5 font-display text-4xl font-semibold text-navy md:text-5xl">
-            What founders say
+export const Testimonials = () => (
+  <section id="stories" aria-labelledby="stories-title" className="overflow-hidden bg-navy-deep py-24 text-background md:py-32">
+    <div className="container-kiru">
+      <div className="mb-12 flex flex-wrap items-end justify-between gap-6 md:mb-16">
+        <div>
+          <span className="eyebrow !text-gold">Client stories</span>
+          <h2 id="stories-title" className="mt-5 max-w-2xl font-display text-4xl font-bold leading-tight text-background md:text-6xl">
+            Good work travels.
+            <br />Here&apos;s what clients say.
           </h2>
         </div>
-
-        <div className="mt-16 grid gap-6 md:grid-cols-3">
-          {testimonials.map((t) => (
-            <figure
-              key={t.name}
-              className="relative rounded-2xl border border-border bg-card p-8 shadow-card transition-all duration-300 hover:-translate-y-1 hover:shadow-elegant"
-            >
-              <Quote className="h-8 w-8 text-gold/60" />
-              <blockquote className="mt-5 text-base leading-relaxed text-navy/85">
-                "{t.quote}"
-              </blockquote>
-              <figcaption className="mt-7 flex items-center gap-3 border-t border-border pt-5">
-                <div className="grid h-10 w-10 place-items-center rounded-full bg-gradient-navy font-display text-sm font-semibold text-gold">
-                  {t.name.split(" ").map((n) => n[0]).join("")}
-                </div>
-                <div>
-                  <div className="text-sm font-semibold text-navy">{t.name}</div>
-                  <div className="text-xs text-navy/55">{t.role}</div>
-                </div>
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-
-        <div className="mt-14 flex justify-center">
-          <Button variant="hero" size="lg" asChild>
-            <a href="#contact">
-              Work With Us <ArrowRight className="h-4 w-4" />
-            </a>
-          </Button>
-        </div>
+        <p className="max-w-sm text-sm leading-relaxed text-background/75">
+          Sample stories for layout preview. Replace these with approved client testimonials before publishing.
+        </p>
       </div>
-    </section>
-  );
-};
+
+      <div className="testimonials-fade-wrap relative">
+        <div className="grid items-start gap-4 md:grid-cols-3 md:gap-5">
+        {testimonials.map((testimonial, index) => (
+          <figure
+            key={testimonial.name}
+            className={`story-card flex min-h-64 flex-col border border-white/15 bg-navy p-6 sm:p-7 ${index % 3 === 1 ? "md:mt-10" : index % 3 === 2 ? "md:mt-5" : ""}`}
+          >
+            <Quote aria-hidden="true" className="h-7 w-7 text-gold" strokeWidth={2.5} />
+            <blockquote className="mt-5 flex-1 text-base leading-relaxed text-background sm:text-lg">
+              “{testimonial.quote}”
+            </blockquote>
+            <figcaption className="mt-7 flex items-center gap-3 border-t border-white/15 pt-5">
+              <span className="grid h-10 w-10 place-items-center bg-gold text-xs font-bold text-black">{testimonial.initials}</span>
+              <span>
+                <span className="block text-sm font-bold text-background">{testimonial.name}</span>
+                <span className="mt-0.5 block text-xs text-background/75">{testimonial.role}</span>
+              </span>
+            </figcaption>
+          </figure>
+        ))}
+        </div>
+        <div className="testimonials-bottom-fade" aria-hidden="true" />
+      </div>
+
+      <div className="mt-12 flex flex-wrap items-center justify-between gap-5 border-t border-white/15 pt-7">
+        <p className="font-display text-xl font-semibold text-background sm:text-2xl">Ready to build your next success story?</p>
+        <MagneticButton href="#contact">
+          Work with us <ArrowRight className="h-4 w-4" />
+        </MagneticButton>
+      </div>
+    </div>
+  </section>
+);

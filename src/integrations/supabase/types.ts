@@ -521,6 +521,7 @@ export type Database = {
           due_date: string | null
           id: string
           name: string
+          progress: number
           start_date: string | null
           status: string
           updated_at: string
@@ -536,6 +537,7 @@ export type Database = {
           due_date?: string | null
           id?: string
           name: string
+          progress?: number
           start_date?: string | null
           status?: string
           updated_at?: string
@@ -550,6 +552,7 @@ export type Database = {
           due_date?: string | null
           id?: string
           name?: string
+          progress?: number
           start_date?: string | null
           status?: string
           updated_at?: string
@@ -706,6 +709,38 @@ export type Database = {
       }
       link_client_account: {
         Args: { _account_email: string; _client_id: string }
+        Returns: boolean
+      }
+      get_workspace_directory: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          email: string
+          full_name: string
+          job_title: string
+          profile_status: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }[]
+      }
+      create_workspace_task: {
+        Args: {
+          _assignee_id: string | null
+          _created_by: string
+          _description: string
+          _due_at: string | null
+          _priority: string
+          _project_id: string
+          _status: Database["public"]["Enums"]["task_status"]
+          _title: string
+        }
+        Returns: string
+      }
+      create_workspace_conversation: {
+        Args: { _created_by: string; _title: string }
+        Returns: string
+      }
+      provision_first_admin: {
+        Args: { _account_email: string }
         Returns: boolean
       }
     }

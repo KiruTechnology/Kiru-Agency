@@ -1,89 +1,130 @@
-import { ArrowRight, Sparkles } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import heroImg from "@/assets/hero-abstract.jpg";
+import { ArrowDownRight, ArrowRight, Blocks, LogIn } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import heroVideo from '@/assets/CodeCompany.mp4';
+import { LogoMark } from '@/components/site/Logo';
+import { MagneticButton } from '@/components/site/MagneticButton';
 
 export const Hero = () => {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(
+    () => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const updatePreference = () => setPrefersReducedMotion(mediaQuery.matches);
+    mediaQuery.addEventListener('change', updatePreference);
+    return () => mediaQuery.removeEventListener('change', updatePreference);
+  }, []);
+
+  useEffect(() => {
+    if (prefersReducedMotion) videoRef.current?.pause();
+  }, [prefersReducedMotion]);
+
   return (
-    <section className="relative overflow-hidden bg-gradient-hero pt-28 md:pt-36">
-      {/* decorative gold blob */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-40 right-0 h-[520px] w-[520px] rounded-full opacity-30 blur-3xl"
-        style={{ background: "radial-gradient(closest-side, hsl(var(--gold) / 0.5), transparent)" }}
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -bottom-40 -left-20 h-[420px] w-[420px] rounded-full opacity-20 blur-3xl"
-        style={{ background: "radial-gradient(closest-side, hsl(var(--navy) / 0.4), transparent)" }}
-      />
-
-      <div className="container-kiru grid items-center gap-14 pb-24 lg:grid-cols-12 lg:gap-12 lg:pb-32">
-        <div className="lg:col-span-7 animate-fade-in">
-          <span className="eyebrow mb-6">
-            <Sparkles className="h-3.5 w-3.5" /> Product Engineering Partner
-          </span>
-          <h1 className="font-display text-5xl font-semibold leading-[1.05] tracking-tight text-navy md:text-6xl lg:text-7xl">
-            We Build Software <br className="hidden md:block" />
-            <span className="relative inline-block">
-              That{" "}
-              <span className="bg-gradient-gold bg-clip-text text-transparent">Scales</span>
-              <span className="absolute -bottom-2 left-0 h-1 w-full bg-gradient-gold opacity-80" />
-            </span>
-            .
-          </h1>
-
-          <p className="mt-7 max-w-xl text-lg leading-relaxed text-navy/70">
-            From idea to product — we design, develop, and launch high-quality
-            software built for growth. Engineered with discipline. Delivered
-            with care.
-          </p>
-
-          <div className="mt-9 flex flex-wrap items-center gap-4">
-            <Button variant="hero" size="xl" asChild>
-              <a href="#contact">
-                Start Your Project <ArrowRight className="h-4 w-4" />
-              </a>
-            </Button>
-            <Button variant="outlineNavy" size="xl" asChild>
-              <a href="#work">View Our Work</a>
-            </Button>
+    <section className="relative overflow-hidden bg-background px-3 pb-5 pt-12 sm:px-5 sm:pt-14 lg:px-8 lg:pb-8 mt-0">
+      <div className="grid min-h-[min(760px,calc(100svh-7rem))] overflow-hidden bg-navy lg:grid-cols-[1.08fr_0.92fr]">
+        <div className="hero-grid-panel relative flex min-h-[530px] flex-col justify-between overflow-hidden px-6 pb-8 pt-7 sm:px-10 sm:pb-10 sm:pt-9 lg:min-h-[680px] lg:px-12 lg:pb-12">
+          <div className="relative z-10 flex items-center gap-3 text-white">
+            <LogoMark variant="light" className="h-10 w-10" />
+            <div className="leading-tight">
+              <p className="font-display text-lg font-bold tracking-tight">
+                Kiru<span className="text-gold">.</span>tech
+              </p>
+              <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-white/65">
+                Software Product engineering
+              </p>
+            </div>
           </div>
 
-          <div className="mt-10 flex flex-wrap items-center gap-x-8 gap-y-3 text-sm text-navy/60">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-gold" />
-              Trusted by 10+ teams worldwide
-            </div>
-            <div className="hidden h-4 w-px bg-border md:block" />
-            <div>Avg. project kickoff in &lt; 7 days</div>
+          <div className="hero-grid-copy relative z-10 mt-20 max-w-3xl">
+            <p className="mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.22em] text-white/75 sm:text-sm">
+              <Blocks className="h-4 w-4 text-gold" strokeWidth={2.5} />
+              Built for what comes next
+            </p>
+            <h1 className="font-display text-[clamp(3.4rem,9vw,8.5rem)] font-bold uppercase leading-[0.82] tracking-[-0.075em] text-white">
+              Build
+              <br />
+              What&apos;s
+              <br />
+              Next<span className="text-gold">.</span>
+            </h1>
+          </div>
+
+          <div className="relative z-10 mt-10 flex flex-wrap items-end justify-between gap-5 border-t border-white/35 pt-4 text-xs font-semibold uppercase tracking-[0.16em] text-white/75">
+            <span>Ideas into enduring products</span>
+            <ArrowDownRight className="h-6 w-6 text-gold" />
+          </div>
+
+          <div className="hero-grid-lines pointer-events-none absolute inset-0" aria-hidden="true">
+            <span className="hero-grid-line hero-grid-line-x hero-grid-line-one" />
+            <span className="hero-grid-line hero-grid-line-x hero-grid-line-two" />
+            <span className="hero-grid-line hero-grid-line-y hero-grid-line-three" />
+            <span className="hero-grid-line hero-grid-line-y hero-grid-line-four" />
+            <span className="hero-grid-node hero-grid-node-one" />
+            <span className="hero-grid-node hero-grid-node-two" />
+            <span className="hero-grid-node hero-grid-node-three" />
+            <span className="hero-grid-node hero-grid-node-four" />
           </div>
         </div>
 
-        <div className="relative lg:col-span-5 animate-scale-in">
-          <div className="relative">
-            <div className="absolute -inset-6 rounded-3xl bg-gradient-gold opacity-10 blur-2xl" />
-            <div className="relative overflow-hidden rounded-3xl border border-white/70 shadow-elegant">
-              <img
-                src={heroImg}
-                alt="Abstract network architecture representing scalable software systems"
-                width={1280}
-                height={1280}
-                className="h-full w-full object-cover"
-              />
-            </div>
+        <div className="relative m-2 flex min-h-[510px] flex-col justify-between overflow-hidden bg-black px-6 py-6 text-background sm:m-4 sm:px-9 sm:py-8 lg:m-6 lg:min-h-0 lg:px-10 lg:py-9">
+          <video
+            ref={videoRef}
+            className="absolute inset-0 h-full w-full object-cover"
+            src={heroVideo}
+            autoPlay={!prefersReducedMotion}
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            aria-hidden="true"
+          />
+          <div
+            className="pointer-events-none absolute inset-0 bg-slate-900/35"
+            aria-hidden="true"
+          />
+          <div className="relative z-10 flex items-center justify-end gap-2">
+            <Link
+              to="/auth"
+              className="inline-flex h-9 items-center gap-2 border border-white/25 px-4 text-xs font-semibold text-white transition-colors hover:border-white hover:bg-white hover:text-black"
+            >
+              <LogIn className="h-3.5 w-3.5" /> Log in
+            </Link>
+            <Link
+              to="/auth?mode=signup"
+              className="inline-flex h-9 items-center border border-gold bg-gold px-4 text-xs font-bold text-black transition-colors hover:bg-gold-soft"
+            >
+              Sign up
+            </Link>
+          </div>
 
-            {/* floating glass badge */}
-            <div className="glass-card absolute -bottom-6 -left-6 hidden rounded-2xl p-4 sm:flex sm:items-center sm:gap-3 animate-float">
-              <div className="grid h-10 w-10 place-items-center rounded-lg bg-gradient-gold text-navy-deep font-bold">
-                99%
-              </div>
-              <div>
-                <div className="text-xs uppercase tracking-wider text-navy/60">
-                  Client satisfaction
-                </div>
-                <div className="text-sm font-semibold text-navy">Across all engagements</div>
-              </div>
-            </div>
+          <div className="relative z-10 max-w-lg py-12 lg:py-0">
+            <p className="mb-5 text-xs font-bold uppercase tracking-[0.24em] text-gold">
+              Kiru Tech / Product studio
+            </p>
+            <h2 className="font-display text-4xl font-semibold leading-[1.08] tracking-[-0.045em] text-white sm:text-5xl lg:text-6xl">
+              We build software
+              <br className="hidden sm:block" /> that scales<span className="text-gold">.</span>
+            </h2>
+            <p className="mt-6 max-w-md text-base leading-relaxed text-white/65 sm:text-lg">
+              From first idea to trusted product — we design, develop, and launch the systems your
+              next stage depends on.
+            </p>
+          </div>
+
+          <div className="relative z-10 flex flex-wrap items-center gap-5 border-t border-white/20 pt-5">
+            <MagneticButton href="#contact">
+              Start your project <ArrowRight className="h-4 w-4" />
+            </MagneticButton>
+            <a
+              href="#work"
+              className="group inline-flex items-center gap-2 py-3 text-sm font-semibold text-white/80 transition-colors hover:text-gold"
+            >
+              View our work{' '}
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </a>
           </div>
         </div>
       </div>

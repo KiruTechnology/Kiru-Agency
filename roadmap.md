@@ -1,10 +1,11 @@
-- [x] Build and connect the responsive Kiru admin preview with overview, clients, team, tasks, chat, and calendar.
-- [ ] Add login, sign-up, password recovery, homepage login link, and role-aware admin/client access.
-- [ ] Add self-service profiles and password changes; let admins edit team profiles while other teammates remain view-only.
-- [ ] Add a client portal for assigned projects, progress, meeting requests, feature requests, and profile editing.
-- [ ] Add admin project details and requirement creation for admins and team members.
-- [ ] Apply additive Cloud schema changes and enforce the requested access boundaries with row policies.
-- [ ] Add the KIRU logo loading animation and the database requirements document with serialization and module-flow diagrams.
-- [ ] Run focused permission tests and verify login, project workflows, and responsive screens in the preview.
-- [ ] Provision the first administrator only after the owner confirms the exact account email; sign-up must never grant roles.
-- [ ] Connect the remaining preview-only client, task, chat, and calendar records to persistent Cloud data.
+- [x] Build the responsive Kiru admin workspace with overview, client, team, project, task, chat, and calendar views.
+- [x] Add login, sign-up, password recovery, homepage login link, and role-aware admin/client routes; sign-up does not assign roles.
+- [x] Add self-service profiles/password changes and administrator-only team profile edits.
+- [x] Add the linked-client portal for projects/progress, meeting requests, feature requests, and profile editing.
+- [x] Add project creation/progress, client account linking, requirement creation, and meeting-request review.
+- [x] Verify local TypeScript, full test suite, production build, and targeted workspace lint.
+- [ ] Apply migration `0002_workspace_persistence_and_first_admin.sql` to Cloud and verify all RLS policies there.
+- [x] Add the KIRU logo loading animation and `DATABASE_REQUIREMENTS.md` with schema, serialization, and module-flow diagrams.
+- [ ] Run authenticated permission checks against Cloud and verify login, project workflows, and responsive screens.
+- [ ] Provision the first administrator via the guarded bootstrap function. The account email was confirmed, but no privileged Cloud migration/service-role credential is available in this workspace.
+- [x] Replace preview-only admin client, task, chat, and calendar fixtures with Cloud-backed reads and writes.

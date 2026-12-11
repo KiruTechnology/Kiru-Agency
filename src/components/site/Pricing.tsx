@@ -1,36 +1,10 @@
 import { Check, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
-const tiers = [
-  {
-    name: "Starter",
-    price: "$8k",
-    period: "MVP",
-    desc: "For founders validating a focused v1.",
-    features: ["Discovery & scope", "Core feature set", "Polished UI", "4–6 week delivery", "Launch support"],
-    highlight: false,
-  },
-  {
-    name: "Growth",
-    price: "$24k",
-    period: "/ engagement",
-    desc: "For teams scaling a live product.",
-    features: ["Everything in Starter", "Dedicated team", "Weekly releases", "Architecture review", "Performance & QA", "Slack + Loom updates"],
-    highlight: true,
-  },
-  {
-    name: "Custom",
-    price: "Let's talk",
-    period: "",
-    desc: "For complex systems and long-term partnerships.",
-    features: ["Tailored team composition", "Multi-quarter roadmap", "On-call support", "Security & compliance", "Custom SLAs"],
-    highlight: false,
-  },
-];
+import { pricingTiers } from "@/data/pricing";
 
 export const Pricing = () => {
   return (
-    <section id="pricing" className="bg-secondary/60 py-24 md:py-32">
+    <section id="pricing" className="scroll-mt-20 bg-secondary/60 py-24 md:py-32">
       <div className="container-kiru">
         <div className="mx-auto max-w-2xl text-center">
           <span className="eyebrow">Pricing</span>
@@ -43,7 +17,7 @@ export const Pricing = () => {
         </div>
 
         <div className="mt-16 grid gap-6 lg:grid-cols-3">
-          {tiers.map((t) => (
+          {pricingTiers.map((t) => (
             <div
               key={t.name}
               className={`relative flex flex-col rounded-2xl p-8 transition-all duration-300 ${

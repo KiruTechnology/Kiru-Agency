@@ -1,13 +1,7 @@
-import { Zap, Brain, ShieldCheck, Palette, MessageCircle, ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
-
-const features = [
-  { icon: Zap, title: "Fast Iteration Cycles", desc: "Weekly releases. Quick feedback loops. Momentum that compounds." },
-  { icon: Brain, title: "Product-First Thinking", desc: "We obsess over outcomes, not deliverables. Every line of code earns its place." },
-  { icon: ShieldCheck, title: "Secure & Scalable Systems", desc: "Battle-tested architectures designed to grow from MVP to millions." },
-  { icon: Palette, title: "Clean UI/UX Design", desc: "Interfaces that feel inevitable. Beautifully crafted, accessible by default." },
-  { icon: MessageCircle, title: "Transparent Communication", desc: "Real updates. Real timelines. Slack, demos, and Loom — never radio silence." },
-];
+import { ArrowRight } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { features } from '@/data/features';
+import { TiltCard } from '@/components/site/TiltCard';
 
 export const Features = () => {
   return (
@@ -24,9 +18,9 @@ export const Features = () => {
 
         <div className="mt-16 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {features.map((f) => (
-            <div
+            <TiltCard
               key={f.title}
-              className="group relative overflow-hidden rounded-2xl border border-border bg-card p-7 shadow-card transition-all duration-300 hover:-translate-y-1 hover:border-gold/40 hover:shadow-elegant"
+              className="group relative overflow-hidden rounded-2xl border border-border bg-card p-7 shadow-card transition-all duration-300 hover:border-gold/40 hover:shadow-elegant"
             >
               <div
                 aria-hidden
@@ -36,10 +30,8 @@ export const Features = () => {
                 <f.icon className="h-5 w-5" />
               </div>
               <h3 className="relative text-lg font-semibold text-navy">{f.title}</h3>
-              <p className="relative mt-2 text-sm leading-relaxed text-navy/60">
-                {f.desc}
-              </p>
-            </div>
+              <p className="relative mt-2 text-sm leading-relaxed text-navy/60">{f.desc}</p>
+            </TiltCard>
           ))}
 
           {/* CTA card */}
