@@ -1,6 +1,6 @@
 <div align="center">
   <img src="./public/kiru-favicon.svg" alt="Kiru Tech mark" width="72" />
-  <h1>Kiru Tech Contrl Centre</h1>
+  <h1>Kiru Tech Control Centre</h1>
   <p><strong>Product thinking. Thoughtful design. Software built to scale.</strong></p>
   <p>
     The Kiru Tech digital home: a polished studio website, project showcase, and connected client and team workspaces.
