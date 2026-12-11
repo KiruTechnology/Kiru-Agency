@@ -1,6 +1,6 @@
 <div align="center">
   <img src="./public/kiru-favicon.svg" alt="Kiru Tech mark" width="72" />
-  <h1>Kiru Studio Command</h1>
+  <h1>Kiru Tech Contrl Centre</h1>
   <p><strong>Product thinking. Thoughtful design. Software built to scale.</strong></p>
   <p>
     The Kiru Tech digital home: a polished studio website, project showcase, and connected client and team workspaces.
@@ -92,12 +92,16 @@ cd kiru-studio-command
 npm install
 ```
 
-Create a `.env` file in the project root and add your Supabase project URL and **publishable** key:
+An account alone is not enough: first create a Supabase **project**. In the Supabase dashboard, open that project and select **Connect** to copy its Project URL and publishable key. You can also find the key under **Project Settings → API Keys**. See the [Supabase API keys guide](https://supabase.com/docs/guides/getting-started/api-keys).
+
+Create a `.env` file in this app's root directory (the same folder as `package.json`) and paste in the values from your project:
 
 ```env
-VITE_SUPABASE_URL=https://your-project.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
+VITE_SUPABASE_URL=https://your-project-ref.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_your-key
 ```
+
+`VITE_SUPABASE_URL` is the **Project URL**; `VITE_SUPABASE_PUBLISHABLE_KEY` is the **publishable** key. Keep the variable names exactly as shown. A legacy `anon` public key also works in the publishable-key field, but never use a `secret` or `service_role` key in this frontend app.
 
 Start the local development server:
 
@@ -105,7 +109,11 @@ Start the local development server:
 npm run dev
 ```
 
-Vite prints the local URL when the server is ready.
+Vite prints the local URL when the server is ready. If the server was already running when you created or changed `.env`, stop and restart it so Vite reloads the variables.
+
+For a deployed site, add the same two variables in your hosting provider's environment-variable settings, then rebuild and redeploy. For Vercel, use **Project → Settings → Environment Variables**. A redeploy is required because Vite embeds `VITE_` variables into the built site.
+
+> **Troubleshooting `supabaseUrl is required`:** the app did not receive `VITE_SUPABASE_URL`. Check that `.env` is in the app root, that the variable name and URL are exact, and that you restarted the dev server or rebuilt/redeployed the site. The publishable key is also required for Supabase requests.
 
 > **Keep credentials safe.** Only the Supabase URL and publishable key belong in `VITE_` browser variables. Never put a service-role key, database password, or migration connection string in client-side environment variables.
 
