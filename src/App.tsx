@@ -3,21 +3,16 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Toaster as Sonner } from '@/components/ui/sonner';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import Admin from './pages/Admin.tsx';
-import Account from './pages/Account.tsx';
-import Auth from './pages/Auth.tsx';
-import ClientPortal from './pages/ClientPortal.tsx';
-import Index from './pages/Index.tsx';
-import NotFound from './pages/NotFound.tsx';
-import ServicesPage from './pages/ServicesPage.tsx';
-import WorkPage from './pages/WorkPage.tsx';
-import PrivacyPage from './pages/PrivacyPage.tsx';
-import TermsPage from './pages/TermsPage.tsx';
+
+// single line page import
+import { Account, Home, NotFound, PrivacyPage, TermsPage } from './pages';
+import { Auth, Admin, ClientPortal } from './pages';
 import { AuthProvider } from './hooks/useAuth';
 import { AuthGuard } from './components/AuthGuard';
 import { ClientGuard } from './components/ClientGuard';
 import { ScrollToHash } from './components/ScrollToHash';
 import { LogoLoader } from './components/site/Logo.tsx';
+import { Analytics } from '@vercel/analytics/next';
 
 const queryClient = new QueryClient();
 
@@ -30,7 +25,7 @@ const App = () => (
         <BrowserRouter>
           <ScrollToHash />
           <Routes>
-            <Route path="/" element={<Index />} />
+            <Route path="/" element={<Home />} />
             <Route path="/services" element={<ServicesPage />} />
             <Route path="/work" element={<WorkPage />} />
             <Route path="/projects" element={<WorkPage />} />

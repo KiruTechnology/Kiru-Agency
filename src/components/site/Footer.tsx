@@ -102,7 +102,7 @@ export const Footer = () => {
             </div>
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-[#95eeee]">
               A product engineering partner that builds scalable software systems. From idea to
-              production — with care.
+              production with care.
             </p>
             <div className="mt-6 flex items-center gap-3">
               {[Linkedin, Twitter, Github, Mail].map((Icon, i) => (

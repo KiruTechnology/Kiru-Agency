@@ -115,7 +115,7 @@ For a deployed site, add the same two variables in your hosting provider's envir
 
 > **Troubleshooting `supabaseUrl is required`:** the app did not receive `VITE_SUPABASE_URL`. Check that `.env` is in the app root, that the variable name and URL are exact, and that you restarted the dev server or rebuilt/redeployed the site. The publishable key is also required for Supabase requests.
 
-> **Keep credentials safe.** Only the Supabase URL and publishable key belong in `VITE_` browser variables. Never put a service-role key, database password, or migration connection string in client-side environment variables.
+> **Keep credentials safe.** Only the Supabase URL and publishable key belong in `VITE_` browser variables. Never put a service-role key, database passwiord, or migration connection string in client-side environment variables.
 
 ## 📜 Commands
 
