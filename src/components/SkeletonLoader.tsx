@@ -1,10 +1,10 @@
-import { cn } from "@/lib/utils";
-import { LogoLoader, type LogoLoaderSize } from "@/components/site/Logo";
+import { cn } from '@/lib/utils';
+import { LogoLoader, type LogoLoaderSize } from '@/components/site/Logo';
 
 type SkeletonLoaderProps = {
   label: string;
-  size?: "page" | "compact";
-  layout?: "content" | "cards" | "table";
+  size?: 'page' | 'compact';
+  layout?: 'content' | 'cards' | 'table';
   showLogo?: boolean;
   logoSize?: LogoLoaderSize;
   rows?: number;
@@ -12,30 +12,30 @@ type SkeletonLoaderProps = {
 };
 
 const SkeletonBlock = ({ className }: { className?: string }) => (
-  <div aria-hidden="true" className={cn("animate-pulse bg-muted", className)} />
+  <div aria-hidden="true" className={cn('animate-pulse bg-muted', className)} />
 );
 
 export const SkeletonLoader = ({
   label,
-  size = "page",
-  layout = "content",
-  showLogo = size === "page",
+  size = 'page',
+  layout = 'content',
+  showLogo = size === 'page',
   logoSize,
   rows = 4,
   className,
 }: SkeletonLoaderProps) => {
   const rowCount = Math.max(1, rows);
 
-  if (size === "compact") {
+  if (size === 'compact') {
     return (
       <div
         role="status"
         aria-label={label}
         aria-busy="true"
-        className={cn("relative space-y-3", className)}
+        className={cn('relative space-y-3', className)}
       >
         {!showLogo && <p className="text-xs text-muted-foreground">{label}</p>}
-        {layout === "table" ? (
+        {layout === 'table' ? (
           <div className="divide-y divide-border border-y border-border">
             {Array.from({ length: rowCount }, (_, index) => (
               <div key={index} className="grid grid-cols-4 items-center gap-3 py-3">
@@ -46,7 +46,7 @@ export const SkeletonLoader = ({
               </div>
             ))}
           </div>
-        ) : layout === "cards" ? (
+        ) : layout === 'cards' ? (
           <div className="grid gap-3 sm:grid-cols-2">
             {Array.from({ length: rowCount }, (_, index) => (
               <div key={index} className="space-y-3 border border-border bg-card p-4">
@@ -69,11 +69,11 @@ export const SkeletonLoader = ({
             <div className="flex flex-col items-center gap-2">
               <LogoLoader
                 label={label}
-                size={logoSize ?? "sm"}
+                size={logoSize ?? 'sm'}
                 fullScreen={false}
                 decorative
                 showLabel={false}
-                className="rounded-md bg-background/90 px-3 shadow-soft backdrop-blur-sm"
+                className="rounded-md bg-transparent px-3 "
               />
               <p className="text-xs text-muted-foreground">{label}</p>
             </div>
@@ -88,7 +88,7 @@ export const SkeletonLoader = ({
       role="status"
       aria-label={label}
       aria-busy="true"
-      className={cn("relative min-h-screen bg-muted/40 px-4 py-8 sm:px-6", className)}
+      className={cn('relative min-h-screen bg-muted/40 px-4 py-8 sm:px-6', className)}
     >
       <div className="mx-auto max-w-7xl space-y-6">
         {!showLogo && <p className="text-sm text-muted-foreground">{label}</p>}
@@ -127,11 +127,11 @@ export const SkeletonLoader = ({
           <div className="flex flex-col items-center gap-2">
             <LogoLoader
               label={label}
-              size={logoSize ?? "lg"}
+              size={logoSize ?? 'lg'}
               fullScreen={false}
               decorative
               showLabel={false}
-              className="rounded-md bg-background/90 px-5 shadow-soft backdrop-blur-sm"
+              className="rounded-md bg-background/95 px-5 shadow-soft backdrop-blur-sm"
             />
             <p className="text-sm text-muted-foreground">{label}</p>
           </div>

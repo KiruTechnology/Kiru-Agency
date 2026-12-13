@@ -5,5 +5,3 @@ describe('example', () => {
     expect(true).toBe(true);
   });
 });
-
-// just some changes to make the vercel reload and autodeploy
