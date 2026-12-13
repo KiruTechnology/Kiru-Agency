@@ -16,6 +16,7 @@ const Account = () => {
   const [username, setUsername] = useState("");
   const [jobTitle, setJobTitle] = useState("");
   const [timezone, setTimezone] = useState("UTC");
+  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [profileLoading, setProfileLoading] = useState(true);
@@ -93,10 +94,15 @@ const Account = () => {
     setError("");
     setMessage("");
     try {
+      if (!currentPassword) throw new Error("Enter your current password.");
       if (newPassword.length < 8) throw new Error("Password must be at least 8 characters.");
       if (newPassword !== confirmPassword) throw new Error("Passwords do not match.");
-      const { error: passwordError } = await supabase.auth.updateUser({ password: newPassword });
+      const { error: passwordError } = await supabase.auth.updateUser({
+        current_password: currentPassword,
+        password: newPassword,
+      });
       if (passwordError) throw passwordError;
+      setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
       setMessage("Password updated.");
@@ -143,6 +149,7 @@ const Account = () => {
         <section className="mt-5 border border-border bg-card p-5 sm:p-7">
           <h2 className="font-display text-lg font-semibold">Change password</h2>
           <form className="mt-5 space-y-4" onSubmit={changePassword}>
+            <div className="space-y-2"><Label htmlFor="current-password">Current password</Label><Input id="current-password" type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required /></div>
             <div className="space-y-2"><Label htmlFor="new-password">New password</Label><Input id="new-password" type="password" autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required minLength={8} /></div>
             <div className="space-y-2"><Label htmlFor="confirm-password">Confirm new password</Label><Input id="confirm-password" type="password" autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required minLength={8} /></div>
             <Button type="submit" variant="outline" disabled={busy}>Update password</Button>
