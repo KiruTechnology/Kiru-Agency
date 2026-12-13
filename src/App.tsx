@@ -5,12 +5,10 @@ import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
 // single line page import
-import { Account, Home, NotFound, PrivacyPage, TermsPage } from './pages';
-import { Auth, Admin, ClientPortal } from './pages';
+import { Account, Home, NotFound, PrivacyPage, TermsPage } from './pages/index.tsx';
+import { Auth, Admin, ClientPortal, ServicesPage, WorkPage } from './pages/index.tsx';
 import { AuthProvider } from './hooks/useAuth';
-import { AuthGuard } from './components/AuthGuard';
-import { ClientGuard } from './components/ClientGuard';
-import { ScrollToHash } from './components/ScrollToHash';
+import { AuthGuard, ClientGuard, ScrollToHash } from './components';
 import { LogoLoader } from './components/site/Logo.tsx';
 import { Analytics } from '@vercel/analytics/next';
 
@@ -24,6 +22,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <ScrollToHash />
+          <Analytics />
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/services" element={<ServicesPage />} />
