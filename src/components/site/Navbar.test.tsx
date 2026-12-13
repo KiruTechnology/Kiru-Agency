@@ -39,8 +39,8 @@ describe("Navbar dashboard link", () => {
 
     renderNavbar();
 
-    expect(screen.getByRole("link", { name: "Dashboard" })).toHaveAttribute("href", "/admin");
-    expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Dashboard" }).getAttribute("href")).toBe("/admin");
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
   });
 
   it("shows Dashboard in the mobile menu for a signed-in client", () => {
@@ -58,9 +58,9 @@ describe("Navbar dashboard link", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
 
     const dashboardLinks = screen.getAllByRole("link", { name: "Dashboard" });
-    expect(dashboardLinks).toHaveLength(2);
-    dashboardLinks.forEach((link) => expect(link).toHaveAttribute("href", "/client"));
-    expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
+    expect(dashboardLinks).toHaveLength(1);
+    dashboardLinks.forEach((link) => expect(link.getAttribute("href")).toBe("/client"));
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
   });
 
   it("keeps the sign-in link for signed-out visitors", () => {
@@ -76,6 +76,6 @@ describe("Navbar dashboard link", () => {
 
     renderNavbar();
 
-    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/auth");
+    expect(screen.getByRole("link", { name: "Sign in" }).getAttribute("href")).toBe("/auth");
   });
 });

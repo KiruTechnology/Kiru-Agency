@@ -1,5 +1,7 @@
 import type { CSSProperties } from 'react';
 
+export type LogoLoaderSize = 'sm' | 'md' | 'lg';
+
 interface LogoProps {
   className?: string;
   variant?: 'navy' | 'light';
@@ -53,14 +55,37 @@ export const LogoLockup = ({ className, variant = 'navy' }: LogoProps) => {
   );
 };
 
-export const LogoLoader = () => (
+type LogoLoaderProps = {
+  label?: string;
+  size?: LogoLoaderSize;
+  fullScreen?: boolean;
+  decorative?: boolean;
+  showLabel?: boolean;
+  className?: string;
+};
+
+const loaderSizeClasses: Record<LogoLoaderSize, { icon: string; label: string; gap: string }> = {
+  sm: { icon: 'h-8 w-8', label: 'text-[10px]', gap: 'gap-2' },
+  md: { icon: 'h-12 w-12', label: 'text-[11px]', gap: 'gap-3' },
+  lg: { icon: 'h-16 w-16', label: 'text-xs', gap: 'gap-4' },
+};
+
+export const LogoLoader = ({
+  label = 'Loading Kiru Tech',
+  size = 'lg',
+  fullScreen = true,
+  decorative = false,
+  showLabel = true,
+  className,
+}: LogoLoaderProps) => (
   <div
-    className="fixed inset-0 z-[100] grid place-items-center bg-background"
-    role="status"
-    aria-label="Loading Kiru Tech"
+    className={`${fullScreen ? 'fixed inset-0 z-[100] min-h-screen bg-background' : 'w-fit py-3'} grid place-items-center ${className ?? ''}`}
+    {...(decorative
+      ? { 'aria-hidden': true }
+      : { role: 'status', 'aria-label': label, 'aria-busy': true })}
   >
-    <div className="flex flex-col items-center gap-4">
-      <svg viewBox="0 0 56 56" className="h-16 w-16" aria-hidden="true">
+    <div className={`flex flex-col items-center ${loaderSizeClasses[size].gap}`}>
+      <svg viewBox="0 0 56 56" className={loaderSizeClasses[size].icon} aria-hidden="true">
         <rect
           className="kiru-loader-tile"
           style={{ '--tile-color': 'hsl(var(--navy))' } as CSSProperties}
@@ -134,7 +159,11 @@ export const LogoLoader = () => (
           fill="hsl(var(--navy))"
         />
       </svg>
-      <span className="text-xs font-semibold uppercase tracking-[0.24em] text-navy">Kiru Tech</span>
+      {showLabel && (
+        <span className={`${loaderSizeClasses[size].label} font-semibold uppercase tracking-[0.2em] text-navy`}>
+          {label}
+        </span>
+      )}
     </div>
   </div>
 );

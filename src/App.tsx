@@ -10,7 +10,8 @@ import { Auth, Admin, ClientPortal, ServicesPage, WorkPage } from './pages/index
 import { AuthProvider } from './hooks/useAuth';
 import { AuthGuard, ClientGuard, ScrollToHash } from './components';
 import { LogoLoader } from './components/site/Logo.tsx';
-import { Analytics } from '@vercel/analytics/next';
+import { Analytics } from '@vercel/analytics/react';
+import { SkeletonLoader } from './components/SkeletonLoader.tsx';
 
 const queryClient = new QueryClient();
 
@@ -48,7 +49,16 @@ const App = () => (
               }
             />
             <Route path="/account" element={<Account />} />
+
+            {/* The paths below are for component testing purposes */}
             <Route path="/loader" element={<LogoLoader />} />
+            <Route
+              path="/skeleton"
+              element={
+                <SkeletonLoader label="This is just for testing the skeleton loader component" />
+              }
+            />
+
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

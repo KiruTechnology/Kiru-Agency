@@ -3,7 +3,7 @@ import { Navbar, Hero, Stats, Features, Services, Process, Footer } from '@/comp
 import { Projects, Testimonials, Pricing, FAQ, Team, Contact } from '@/components/site';
 
 import { useEffect, useState } from 'react';
-import { LogoLoader } from '@/components/site/Logo';
+import { SkeletonLoader } from '@/components/SkeletonLoader';
 import { faqs } from '@/data/faqs';
 import { setPageMetadata } from '@/lib/metadata';
 
@@ -103,7 +103,7 @@ const Home = () => {
         <Contact />
       </main>
       <Footer />
-      {showLoader && <LogoLoader />}
+      {showLoader && <SkeletonLoader label="Loading Kiru Tech" />}
     </div>
   );
 };

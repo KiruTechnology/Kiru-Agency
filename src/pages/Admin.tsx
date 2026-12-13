@@ -29,6 +29,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 import { LogoMark } from "@/components/site/Logo";
+import { SkeletonLoader } from "@/components/SkeletonLoader";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -934,7 +935,7 @@ export default function Admin() {
   const selectSection = (nextSection: Section) => { setActiveSection(nextSection); setSearch(""); };
 
   if (loading) {
-    return <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">Loading your saved workspace…</div>;
+    return <SkeletonLoader label="Getting your workspace data" />;
   }
 
   return (

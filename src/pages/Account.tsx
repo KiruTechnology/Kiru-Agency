@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LogoMark } from "@/components/site/Logo";
+import { SkeletonLoader } from "@/components/SkeletonLoader";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { setPageMetadata } from "@/lib/metadata";
@@ -17,6 +18,7 @@ const Account = () => {
   const [timezone, setTimezone] = useState("UTC");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [profileLoading, setProfileLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -32,6 +34,7 @@ const Account = () => {
   useEffect(() => {
     if (!user) return;
     let active = true;
+    setProfileLoading(true);
     void (async () => {
       try {
         const { data, error: profileError } = await supabase.from("profiles")
@@ -46,6 +49,8 @@ const Account = () => {
         setTimezone(data.timezone);
       } catch (caught) {
         if (active) setError(caught instanceof Error ? caught.message : "Unable to load your profile.");
+      } finally {
+        if (active) setProfileLoading(false);
       }
     })();
     return () => { active = false; };
@@ -53,7 +58,7 @@ const Account = () => {
 
   if (!loading && !user) return <Navigate to="/auth" replace />;
   if (loading) {
-    return <main className="grid min-h-screen place-items-center text-sm text-muted-foreground">Loading account…</main>;
+    return <SkeletonLoader label="Loading your account" />;
   }
 
   const saveProfile = async (event: FormEvent<HTMLFormElement>) => {
@@ -122,13 +127,17 @@ const Account = () => {
 
         <section className="mt-6 border border-border bg-card p-5 sm:p-7">
           <h2 className="font-display text-lg font-semibold">Profile</h2>
-          <form className="mt-5 space-y-4" onSubmit={saveProfile}>
-            <div className="space-y-2"><Label htmlFor="full-name">Full name</Label><Input id="full-name" value={fullName} onChange={(event) => setFullName(event.target.value)} required maxLength={120} /></div>
-            <div className="space-y-2"><Label htmlFor="username">Username</Label><Input id="username" value={username} onChange={(event) => setUsername(event.target.value)} required maxLength={30} autoComplete="username" /></div>
-            <div className="space-y-2"><Label htmlFor="job-title">Job title</Label><Input id="job-title" value={jobTitle} onChange={(event) => setJobTitle(event.target.value)} maxLength={120} /></div>
-            <div className="space-y-2"><Label htmlFor="timezone">Time zone</Label><Input id="timezone" value={timezone} onChange={(event) => setTimezone(event.target.value)} maxLength={80} /></div>
-            <Button type="submit" disabled={busy}>Save profile</Button>
-          </form>
+          {profileLoading ? (
+            <SkeletonLoader label="Loading your profile information" size="compact" rows={4} className="mt-5" />
+          ) : (
+            <form className="mt-5 space-y-4" onSubmit={saveProfile}>
+              <div className="space-y-2"><Label htmlFor="full-name">Full name</Label><Input id="full-name" value={fullName} onChange={(event) => setFullName(event.target.value)} required maxLength={120} /></div>
+              <div className="space-y-2"><Label htmlFor="username">Username</Label><Input id="username" value={username} onChange={(event) => setUsername(event.target.value)} required maxLength={30} autoComplete="username" /></div>
+              <div className="space-y-2"><Label htmlFor="job-title">Job title</Label><Input id="job-title" value={jobTitle} onChange={(event) => setJobTitle(event.target.value)} maxLength={120} /></div>
+              <div className="space-y-2"><Label htmlFor="timezone">Time zone</Label><Input id="timezone" value={timezone} onChange={(event) => setTimezone(event.target.value)} maxLength={80} /></div>
+              <Button type="submit" disabled={busy}>Save profile</Button>
+            </form>
+          )}
         </section>
 
         <section className="mt-5 border border-border bg-card p-5 sm:p-7">

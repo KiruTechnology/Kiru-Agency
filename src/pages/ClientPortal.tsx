@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, CalendarDays, LogOut, RefreshCw, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SkeletonLoader } from "@/components/SkeletonLoader";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -130,7 +131,7 @@ const ClientPortal = () => {
         {error && <p role="alert" className="border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
         {notice && <p role="status" className="border border-status-complete/30 bg-status-complete/5 p-3 text-sm text-status-complete">{notice}</p>}
         {loading ? (
-          <p className="border border-border bg-card p-8 text-sm text-muted-foreground">Loading your projects…</p>
+          <SkeletonLoader label="Loading your project information" size="compact" layout="cards" rows={2} />
         ) : (
           <>
             <section aria-label="Assigned projects" className="grid gap-4 md:grid-cols-2">

@@ -1,5 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { LogoLockup } from "@/components/site/Logo";
 import { setPageMetadata } from "@/lib/metadata";
 
 const NotFound = () => {
@@ -17,13 +19,23 @@ const NotFound = () => {
   return (
     <>
     <a className="skip-link" href="#not-found-main">Skip to page content</a>
-    <main id="not-found-main" tabIndex={-1} className="flex min-h-screen items-center justify-center bg-muted">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">404</h1>
-        <p className="mb-4 text-xl text-muted-foreground">Oops! Page not found</p>
-        <Link to="/" className="text-primary underline hover:text-primary/90">
-          Return to Home
+    <main id="not-found-main" tabIndex={-1} className="flex min-h-screen items-center bg-background px-6 py-12">
+      <div className="mx-auto w-full max-w-2xl">
+        <Link to="/" aria-label="Kiru Tech home" className="inline-flex">
+          <LogoLockup />
         </Link>
+        <section className="mt-12 border-y border-border py-10 sm:py-14">
+          <p className="font-mono text-sm font-semibold tracking-[0.2em] text-gold-deep">404 · PAGE NOT FOUND</p>
+          <h1 className="mt-4 font-display text-4xl font-bold tracking-tight text-navy sm:text-5xl">
+            Looks like a wrong turn.
+          </h1>
+          <p className="mt-4 max-w-lg text-base leading-relaxed text-muted-foreground">
+            The page may have moved, or the link may be out of date.
+          </p>
+          <Button asChild variant="gold" className="mt-7">
+            <Link to="/">Back to the home page</Link>
+          </Button>
+        </section>
       </div>
     </main>
     </>
