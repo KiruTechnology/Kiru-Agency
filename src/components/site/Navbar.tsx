@@ -17,7 +17,8 @@ export const Navbar = () => {
   const [activeMenuItem, setActiveMenuItem] = useState<MenuItem | null>(null);
   const navRef = useRef<HTMLElementTagNameMap['header']>(null);
   const { pathname } = useLocation();
-  const { user, role } = useAuth();
+  const { user, role, clientId } = useAuth();
+  const dashboardPath = role ? '/admin' : clientId ? '/client' : '/account';
   const isHome = pathname === '/';
   const activeSection = useActiveSection(sectionLinks.map((section) => section.id));
   const isCurrentPath = (to: string) =>
@@ -213,9 +214,9 @@ export const Navbar = () => {
         </nav>
 
         <div className="hidden shrink-0 items-center gap-2 lg:flex">
-          {user && role ? (
+          {user ? (
             <Button variant="gold" size="sm" asChild>
-              <Link to="/admin">Workspace</Link>
+              <Link to={dashboardPath}>Dashboard</Link>
             </Button>
           ) : (
             <>
@@ -303,10 +304,10 @@ export const Navbar = () => {
               );
             })}
             <div className="grid gap-2 pt-3">
-              {user && role ? (
+              {user ? (
                 <Button variant="gold" asChild>
-                  <Link to="/admin" onClick={closeMenus}>
-                    Open workspace
+                  <Link to={dashboardPath} onClick={closeMenus}>
+                    Open Dashboard
                   </Link>
                 </Button>
               ) : (

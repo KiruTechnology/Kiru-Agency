@@ -1,16 +1,7 @@
-import { Navbar } from '@/components/site/Navbar';
-import { Hero } from '@/components/site/Hero';
-import { Stats } from '@/components/site/Stats';
-import { Features } from '@/components/site/Features';
-import { Services } from '@/components/site/Services';
-import { Process } from '@/components/site/Process';
-import { Projects } from '@/components/site/Projects';
-import { Testimonials } from '@/components/site/Testimonials';
-import { Pricing } from '@/components/site/Pricing';
-import { FAQ } from '@/components/site/FAQ';
-import { Contact } from '@/components/site/Contact';
-import { Team } from '@/components/site/Team';
-import { Footer } from '@/components/site/Footer';
+// refactored to re-export pattern for easier readability
+import { Navbar, Hero, Stats, Features, Services, Process, Footer } from '@/components/site';
+import { Projects, Testimonials, Pricing, FAQ, Team, Contact } from '@/components/site';
+
 import { useEffect, useState } from 'react';
 import { LogoLoader } from '@/components/site/Logo';
 import { faqs } from '@/data/faqs';

@@ -1,0 +1,13 @@
+export { Contact } from './Contact';
+export { FAQ } from './FAQ';
+export { Features } from './Features';
+export { Process } from './Process';
+export { Pricing } from './Pricing';
+export { Navbar } from './Navbar';
+export { Projects } from './Projects';
+export { Team } from './Team';
+export { Footer } from './Footer';
+export { Hero } from './Hero';
+export { Testimonials } from './Testimonials';
+export { Stats } from './Stats';
+export { Services } from './Services';
