@@ -1,0 +1,10 @@
+Remove the unused drizzle components and leave migrations to their own folder - check whether the drizzle config matters and what drizzle could have been used for (what was its importance) 
+check the importance of the integrations/lovable/indet.ts file since now we are no longer using lovable...remove it if it's no longer usable 
+Check and explain the importance of the PreviewAuthStorage and whether it is being used now that we no longer depend on lovable...remove it if it's not crucial 
+Explain how the integrations/types.ts creates the Database and how translates into raw SQL, like how that also connects with client.ts where the supabaseClient is created and what to do say if I need to add a new table, insert, update or new policy, relationship e.t.c 
+Remove any other bloatware like the src/test folder 
+Migrate fully into Supabase with my own credentials 
+Learm what RowLevelSecurity means, how to create a policy, how to grant previlidges, how to create types, users, index and their essence 
+After understanding theseSQL concepts, generate the superAdmin via Supabase SqlEditor 
+Test creating a client Account, adding a staff member, Apply migrations, chat, update requirements, update profile and passwords e.t.c 
+Register this as the version 1.0.1 major release

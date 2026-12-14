@@ -6,15 +6,46 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { contactSlots } from "@/data/contact";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Contact = () => {
   const [slot, setSlot] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    toast.success("Thanks — we'll be in touch within 24 hours.", {
-      description: slot ? `Booking requested for ${slot}` : undefined,
-    });
+    setSubmitting(true);
+
+    const form = e.currentTarget as HTMLFormElement;
+    const formData = new FormData(form);
+
+    const name = formData.get("name") as string;
+    const email = formData.get("email") as string;
+    const description = formData.get("desc") as string;
+
+    try {
+      const { error } = await supabase.from("contact_inquiries").insert({
+        name,
+        email,
+        description,
+        slot: slot ?? null,
+        status: "new",
+      });
+
+      if (error) throw error;
+
+      toast.success("Thanks — we'll be in touch within 24 hours.", {
+        description: slot ? `Booking requested for ${slot}` : undefined,
+      });
+      form.reset();
+      setSlot(null);
+    } catch (err) {
+      toast.error("Something went wrong. Please try again or email us directly.", {
+        description: err instanceof Error ? err.message : "Unknown error",
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -40,25 +71,26 @@ export const Contact = () => {
             <div className="grid gap-5 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="name">Name</Label>
-                <Input id="name" required placeholder="Jane Doe" />
+                <Input id="name" name="name" required placeholder="Jane Doe" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" required placeholder="jane@company.com" />
+                <Input id="email" name="email" type="email" required placeholder="jane@company.com" />
               </div>
             </div>
             <div className="mt-5 space-y-2">
               <Label htmlFor="desc">Project description</Label>
               <Textarea
                 id="desc"
+                name="desc"
                 rows={5}
                 required
                 placeholder="What are you building? Timeline, budget, anything we should know..."
               />
             </div>
 
-            <Button type="submit" variant="hero" size="lg" className="mt-6 w-full sm:w-auto">
-              Book a Call <ArrowRight className="h-4 w-4" />
+            <Button type="submit" variant="hero" size="lg" className="mt-6 w-full sm:w-auto" disabled={submitting}>
+              {submitting ? "Sending..." : "Book a Call"} <ArrowRight className="h-4 w-4" />
             </Button>
 
             <div className="mt-8 grid gap-4 border-t border-border pt-6 text-sm text-navy/70 sm:grid-cols-3">

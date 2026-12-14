@@ -121,6 +121,37 @@ export type Database = {
           },
         ]
       }
+      contact_inquiries: {
+        Row: {
+          created_at: string
+          description: string
+          email: string
+          id: string
+          name: string
+          slot: string | null
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description: string
+          email: string
+          id?: string
+          name: string
+          slot?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          email?: string
+          id?: string
+          name?: string
+          slot?: string | null
+          status?: string
+        }
+        Relationships: []
+      },
       client_meeting_requests: {
         Row: {
           created_at: string
