@@ -435,6 +435,32 @@ export async function createWorkspaceConversation(title: string, createdBy: stri
   return data;
 }
 
+export async function assignWorkspaceRole(input: {
+  userId: string;
+  role: "admin" | "manager" | "staff";
+}) {
+  const { data, error } = await supabase.from("user_roles").insert({
+    user_id: input.userId,
+    role: input.role,
+  }).select("user_id").single();
+  throwOnError(error);
+  return data;
+}
+
+export async function listProfilesWithoutRole(): Promise<{
+  user_id: string;
+  email: string;
+  full_name: string | null;
+}[]> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("user_id, email, full_name")
+    .not("user_id", "in", `(SELECT user_id FROM public.user_roles)`)
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data ?? [];
+}
+
 export interface ClientPortalData {
   client: Tables<"clients">;
   projects: ProjectRecord[];
