@@ -103,6 +103,27 @@ export interface Conversation {
   messages: ChatMessage[];
 }
 
+export interface PendingClientRecord {
+  id: string;
+  email: string;
+  full_name: string;
+  status: string;
+  created_at: string;
+  confirmed_at: string | null;
+  approved_at: string | null;
+  approved_by: string | null;
+}
+
+export interface VisitorRecord {
+  id: string;
+  name: string;
+  email: string;
+  description: string;
+  slot: string | null;
+  status: string;
+  created_at: string;
+}
+
 export function dateKey(date: Date) {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
