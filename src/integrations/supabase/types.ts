@@ -152,6 +152,48 @@ export type Database = {
         }
         Relationships: []
       },
+      pending_clients: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          confirmed_at: string | null
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          confirmed_at?: string | null
+          created_at?: string
+          email: string
+          full_name: string
+          id?: string
+          status?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          confirmed_at?: string | null
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pending_clients_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      },
       client_meeting_requests: {
         Row: {
           created_at: string
