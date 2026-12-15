@@ -8,9 +8,12 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   CircleDot,
   Filter,
   FolderKanban,
+  Home,
   LayoutDashboard,
   ListTodo,
   LogOut,
@@ -20,6 +23,7 @@ import {
   Plus,
   Search,
   Send,
+  User,
   Users,
   X,
 } from 'lucide-react';
@@ -68,6 +72,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
 import {
+  assignWorkspaceRole,
   createWorkspaceActivity,
   createWorkspaceClient,
   createWorkspaceConversation,
@@ -75,6 +80,7 @@ import {
   createWorkspaceRequirement,
   createWorkspaceTask,
   linkWorkspaceClientAccount,
+  listProfilesWithoutRole,
   loadAdminWorkspace,
   sendWorkspaceMessage,
   updateWorkspaceProjectProgress,
@@ -195,10 +201,18 @@ function WorkspaceNavigation({
   active,
   onSelect,
   compact = false,
+  unreadCount = 0,
+  user,
+  userMenuOpen,
+  setUserMenuOpen,
 }: {
   active: Section;
   onSelect: (section: Section) => void;
   compact?: boolean;
+  unreadCount?: number;
+  user: { email?: string | null } | undefined;
+  userMenuOpen: boolean;
+  setUserMenuOpen: (open: boolean) => void;
 }) {
   return (
     <div className="flex h-full flex-col">
@@ -230,9 +244,9 @@ function WorkspaceNavigation({
               {isActive && <span className="absolute inset-y-2 left-0 w-0.5 bg-gold" />}
               <Icon className="h-[18px] w-[18px]" />
               <span>{item.label}</span>
-              {item.id === 'chat' && (
+              {item.id === 'chat' && unreadCount > 0 && (
                 <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-semibold text-navy">
-                  2
+                  {unreadCount}
                 </span>
               )}
             </Button>
@@ -240,18 +254,73 @@ function WorkspaceNavigation({
         })}
       </nav>
       {!compact && (
-        <div className="mt-auto px-4 pb-5">
-          <div className="border-t border-primary-foreground/10 pt-4">
-            <div className="flex items-center gap-2.5 rounded-md bg-primary-foreground/5 px-3 py-3">
-              <span className="h-2 w-2 rounded-full bg-status-complete" />
+        <div className="mt-auto px-4 pb-6 border-t border-primary-foreground/10">
+          <Button
+            type="button"
+            variant="ghost"
+            className="w-full flex items-center gap-3 px-3 py-3 text-left rounded-lg hover:bg-primary-foreground/5 transition-colors"
+            onClick={() => setUserMenuOpen((prev) => !prev)}
+            aria-label="Open user menu"
+          >
+            <div className="flex items-center gap-2">
+              <User className="h-5 w-5 shrink-0" />
               <div className="min-w-0">
-                <p className="truncate text-xs font-medium text-primary-foreground/85">
-                  Kiru workspace
+                <p className="text-sm font-medium text-primary-foreground truncate">
+                  {user?.email?.split('@')[0] ?? 'User'}
                 </p>
-                <p className="mt-0.5 text-[10px] text-primary-foreground/45">Workspace data</p>
+                <p className="text-[10px] text-primary-foreground/50 truncate">
+                  {user?.email ?? 'No email'}
+                </p>
               </div>
             </div>
-          </div>
+            <span className="ml-auto text-primary-foreground/60">
+              {userMenuOpen ? (
+                <ChevronUp className="h-4 w-4" />
+              ) : (
+                <ChevronDown className="h-4 w-4" />
+              )}
+            </span>
+          </Button>
+          {userMenuOpen && (
+            <div className="mt-2 space-y-1 rounded-lg border border-border bg-card shadow-md">
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-primary-foreground/5"
+                asChild
+                onClick={() => setUserMenuOpen(false)}
+              >
+                <Link to="/account">
+                  <User className="h-4 w-4 shrink-0" />
+                  Account
+                </Link>
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-primary-foreground/5 text-destructive"
+                onClick={() => {
+                  setUserMenuOpen(false);
+                  void signOut();
+                }}
+              >
+                <LogOut className="h-4 w-4 shrink-0" />
+                Logout
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-primary-foreground/5"
+                asChild
+                onClick={() => setUserMenuOpen(false)}
+              >
+                <Link to="/">
+                  <Home className="h-4 w-4 shrink-0" />
+                  Public Site
+                </Link>
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -396,7 +465,7 @@ function TaskDialog({
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button type="button" className="gap-2" disabled={!projects.length}>
+        <Button type="button" className="gap-2">
           <Plus className="h-4 w-4" />
           New task
         </Button>
@@ -406,7 +475,15 @@ function TaskDialog({
           <DialogTitle>Create a task</DialogTitle>
           <DialogDescription>Set an owner and due date to get work moving.</DialogDescription>
         </DialogHeader>
-        <form
+        {!projects.length ? (
+          <div className="p-6 text-center">
+            <p className="text-sm text-muted-foreground">
+              No projects yet. Create a project first in the <strong>Projects</strong> section,
+              then assign tasks.
+            </p>
+          </div>
+        ) : (
+          <form
           className="space-y-4"
           onSubmit={async (event) => {
             event.preventDefault();
@@ -484,6 +561,7 @@ function TaskDialog({
             <Button type="submit">Create task</Button>
           </DialogFooter>
         </form>
+      )}
       </DialogContent>
     </Dialog>
   );
@@ -504,7 +582,7 @@ function ProjectDialog({
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button type="button" className="gap-2" disabled={!clients.length}>
+        <Button type="button" className="gap-2">
           <Plus className="h-4 w-4" />
           New project
         </Button>
@@ -514,7 +592,15 @@ function ProjectDialog({
           <DialogTitle>Create a project</DialogTitle>
           <DialogDescription>Assign the project to an existing client.</DialogDescription>
         </DialogHeader>
-        <form
+        {!clients.length ? (
+          <div className="p-6 text-center">
+            <p className="text-sm text-muted-foreground">
+              No clients yet. Add a client first in the <strong>Clients</strong> section, then
+              create a project.
+            </p>
+          </div>
+        ) : (
+          <form
           className="space-y-4"
           onSubmit={async (event) => {
             event.preventDefault();
@@ -556,6 +642,7 @@ function ProjectDialog({
             <Button type="submit">Create project</Button>
           </DialogFooter>
         </form>
+      )}
       </DialogContent>
     </Dialog>
   );
@@ -1402,15 +1489,20 @@ function TeamProfileDialog({
 
 function TeamView({
   team,
+  pendingMembers,
   canManage,
   onUpdate,
+  onAssign,
   search,
 }: {
   team: TeamMember[];
+  pendingMembers: { user_id: string; email: string; full_name: string | null }[];
   canManage: boolean;
   onUpdate: (input: { userId: string; fullName: string; jobTitle: string }) => Promise<boolean>;
+  onAssign?: (userId: string, role: "admin" | "manager" | "staff") => Promise<boolean>;
   search: string;
 }) {
+  const [pendingRole, setPendingRole] = useState<"admin" | "manager" | "staff">("staff");
   const filtered = team.filter((person) =>
     `${person.name} ${person.title} ${person.email} ${person.role}`
       .toLowerCase()
@@ -1424,6 +1516,54 @@ function TeamView({
           The people building thoughtful products together.
         </p>
       </div>
+      {pendingMembers.length > 0 && canManage && onAssign && (
+        <section className="border border-border bg-card p-5">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-4">
+            Pending workspace access
+          </h2>
+          <div className="space-y-3">
+            {pendingMembers.map((person) => (
+              <div
+                key={person.user_id}
+                className="flex items-center justify-between gap-3 p-3 bg-muted/30 rounded-lg"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium">
+                    {person.full_name || person.email}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{person.email}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Select
+                    value={pendingRole}
+                    onValueChange={(v) =>
+                      setPendingRole(v as "admin" | "manager" | "staff")
+                    }
+                    className="w-[150px]"
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="staff">Staff</SelectItem>
+                      <SelectItem value="manager">Manager</SelectItem>
+                      <SelectItem value="admin">Admin</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => void onAssign(person.user_id, pendingRole)}
+                    disabled={!pendingRole}
+                  >
+                    Assign
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {filtered.map((member) => (
           <section key={member.id} className="border border-border bg-card p-5">
@@ -2008,6 +2148,139 @@ function ChatView({
   );
 }
 
+function AddTeamMemberDialog({
+  pending,
+  onAssign,
+}: {
+  pending: { user_id: string; email: string; full_name: string | null }[];
+  onAssign: (userId: string, role: "admin" | "manager" | "staff") => Promise<boolean>;
+}) {
+  const [role, setRole] = useState<"admin" | "manager" | "staff">("staff");
+  return (
+    <Dialog>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Give workspace access</DialogTitle>
+          <DialogDescription>
+            Assign a workspace role to an account that has signed up but has no access yet.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4 p-6">
+          <p className="text-sm text-muted-foreground">
+            Accounts without workspace access:
+          </p>
+          <div className="space-y-2">
+            {pending.map((person) => (
+              <div
+                key={person.user_id}
+                className="flex items-center justify-between gap-3 p-3 border border-border rounded-lg bg-card"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium">{person.full_name || person.email}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{person.email}</p>
+                </div>
+                <Select
+                  value={role}
+                  onValueChange={(v) => setRole(v as "admin" | "manager" | "staff")}
+                  className="w-[140px]"
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select role" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="staff">Staff</SelectItem>
+                    <SelectItem value="manager">Manager</SelectItem>
+                    <SelectItem value="admin">Admin</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => void onAssign(person.user_id, role)}
+                  disabled={!role}
+                >
+                  Assign
+                </Button>
+              </div>
+            ))}
+            {!pending.length && (
+              <p className="text-xs text-muted-foreground text-center py-4">
+                No accounts waiting for workspace access.
+              </p>
+            )}
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function NotificationsDialog({
+  activities,
+  clients,
+  onClose,
+}: {
+  activities: ActivityRecord[];
+  clients: ClientRecord[];
+  onClose: () => void;
+}) {
+  const recent = activities
+    .slice()
+    .sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time))
+    .slice(0, 8);
+  return (
+    <Dialog open={true} onOpenChange={onClose}>
+      <DialogContent className="w-[420px] p-0">
+        <DialogHeader className="px-6 py-4">
+          <DialogTitle className="text-sm">Notifications</DialogTitle>
+          <DialogDescription className="text-xs text-muted-foreground">
+            Recent workspace activity
+          </DialogDescription>
+        </DialogHeader>
+        <div className="px-6 py-4 max-h-[60vh] overflow-y-auto">
+          {recent.length ? (
+            <div className="space-y-3">
+              {recent.map((activity) => {
+                const client = activity.clientId
+                  ? clients.find((c) => c.id === activity.clientId)
+                  : undefined;
+                return (
+                  <div key={activity.id} className="flex gap-3 text-sm">
+                    <div className="grid h-8 w-8 place-items-center rounded-full bg-muted text-xs font-semibold">
+                      {activity.kind === 'Deadline'
+                        ? '!'
+                        : activity.kind === 'Focus time'
+                          ? 'F'
+                          : activity.kind === 'Review'
+                            ? 'R'
+                            : 'M'}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium leading-none">{activity.title}</p>
+                      <p className="mt-0.5 text-xs text-muted-foreground">
+                        {activity.date} {activity.time}{client ? ` · ${client}` : ''}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground text-center py-8">
+              No recent activity.
+            </p>
+          )}
+        </div>
+        <DialogFooter className="px-6 py-3">
+          <Button type="button" variant="outline" size="sm" onClick={onClose}>
+            Close
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function EmptyState({ title, description }: { title: string; description: string }) {
   return (
     <div className="px-5 py-12 text-center">
@@ -2028,11 +2301,18 @@ export default function Admin() {
   const { user, role, signOut } = useAuth();
   const [activeSection, setActiveSection] = useState<Section>('overview');
   const [search, setSearch] = useState('');
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [clients, setClients] = useState<ClientRecord[]>([]);
   const [projects, setProjects] = useState<ProjectRecord[]>([]);
   const [projectRequests, setProjectRequests] = useState<ProjectRequestRecord[]>([]);
   const [meetingRequests, setMeetingRequests] = useState<MeetingRequestRecord[]>([]);
   const [team, setTeam] = useState<TeamMember[]>([]);
+  const [pendingMembers, setPendingMembers] = useState<{
+    user_id: string;
+    email: string;
+    full_name: string | null;
+  }[]>([]);
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
   const [activities, setActivities] = useState<ActivityRecord[]>([]);
   const [conversations, setConversations] = useState<Conversation[]>([]);
@@ -2040,6 +2320,10 @@ export default function Admin() {
   const [loadError, setLoadError] = useState('');
   const section = sectionInfo[activeSection];
   const canManage = role === 'admin' || role === 'manager';
+  const unreadCount = conversations.reduce(
+    (sum, conversation) => sum + (conversation.unread || 0),
+    0,
+  );
 
   const refreshWorkspace = useCallback(
     async (showLoading = true) => {
@@ -2059,6 +2343,12 @@ export default function Admin() {
         setTasks(workspace.tasks);
         setActivities(workspace.activities);
         setConversations(workspace.conversations);
+        try {
+          const pending = await listProfilesWithoutRole();
+          setPendingMembers(pending);
+        } catch {
+          // Pending members list is non-fatal
+        }
         return true;
       } catch (caught) {
         const message = workspaceErrorMessage(caught);
@@ -2119,6 +2409,8 @@ export default function Admin() {
     mutate(() => updateWorkspaceProjectProgress(projectId, progress));
   const updateTeamProfile = (profile: { userId: string; fullName: string; jobTitle: string }) =>
     mutate(() => updateWorkspaceTeamProfile(profile));
+  const assignRole = (userId: string, role: "admin" | "manager" | "staff") =>
+    mutate(() => assignWorkspaceRole({ userId, role }));
   const addTask = (task: Omit<TaskRecord, 'id'>) =>
     mutate(async () => {
       if (!user) throw new Error('Sign in to create a task.');
@@ -2160,7 +2452,14 @@ export default function Admin() {
         Skip to workspace content
       </a>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col bg-navy lg:flex">
-        <WorkspaceNavigation active={activeSection} onSelect={selectSection} />
+        <WorkspaceNavigation
+          active={activeSection}
+          onSelect={selectSection}
+          unreadCount={unreadCount}
+          user={user}
+          userMenuOpen={userMenuOpen}
+          setUserMenuOpen={setUserMenuOpen}
+        />
       </aside>
       <div className="min-w-0 lg:pl-[248px]">
         <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between gap-3 border-b border-border bg-background/95 px-4 backdrop-blur sm:px-6 lg:px-8">
@@ -2184,7 +2483,15 @@ export default function Admin() {
                 <SheetHeader className="sr-only">
                   <SheetTitle>Kiru workspace navigation</SheetTitle>
                 </SheetHeader>
-                <WorkspaceNavigation active={activeSection} onSelect={selectSection} compact />
+                <WorkspaceNavigation
+                  active={activeSection}
+                  onSelect={selectSection}
+                  compact
+                  unreadCount={unreadCount}
+                  user={user}
+                  userMenuOpen={userMenuOpen}
+                  setUserMenuOpen={setUserMenuOpen}
+                />
               </SheetContent>
             </Sheet>
             <div className="hidden min-w-0 sm:block">
@@ -2195,7 +2502,13 @@ export default function Admin() {
               <p className="mt-1 truncate text-sm font-medium">Kiru Tech</p>
             </div>
             <div className="sm:hidden">
-              <LogoMark variant="navy" className="h-8 w-8" />
+              <Link
+                to="/"
+                title="Go Home"
+                className="flex items-center"
+              >
+                <LogoMark variant="navy" className="h-8 w-8" />
+              </Link>
             </div>
           </div>
           <div className="flex min-w-0 items-center justify-end gap-2 sm:gap-3">
@@ -2215,40 +2528,20 @@ export default function Admin() {
               size="icon"
               className="relative h-9 w-9 text-muted-foreground"
               aria-label="Notifications"
+              onClick={() => setNotificationsOpen(true)}
             >
               <Bell className="h-4 w-4" />
-              <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-gold" />
+              {unreadCount > 0 && (
+                <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-gold" />
+              )}
             </Button>
-            <span className="hidden h-7 w-px bg-border sm:block" />
-            <Button asChild type="button" variant="outline" size="sm">
-              <Link to="/account">Account</Link>
-            </Button>
-            <div className="flex items-center gap-2">
-              <span className="grid h-8 w-8 place-items-center bg-primary text-[10px] font-semibold text-primary-foreground">
-                {user?.email?.slice(0, 2).toUpperCase() ?? 'KT'}
-              </span>
-              <span className="hidden max-w-36 truncate text-xs font-medium sm:inline">
-                {user?.email}
-              </span>
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              aria-label="Sign out"
-              onClick={() => void signOut()}
-            >
-              <LogOut className="h-4 w-4" />
-            </Button>
-            <Button
-              asChild
-              type="button"
-              variant="outline"
-              size="sm"
-              className="hidden sm:inline-flex"
-            >
-              <Link to="/">Public site</Link>
-            </Button>
+            {notificationsOpen && (
+              <NotificationsDialog
+                activities={activities}
+                clients={clients}
+                onClose={() => setNotificationsOpen(false)}
+              />
+            )}
           </div>
         </header>
         <main id="admin-main" tabIndex={-1} className="mx-auto max-w-[1440px] p-4 sm:p-6 lg:p-8">
@@ -2316,8 +2609,10 @@ export default function Admin() {
           {activeSection === 'team' && (
             <TeamView
               team={team}
+              pendingMembers={pendingMembers}
               canManage={role === 'admin'}
               onUpdate={updateTeamProfile}
+              onAssign={assignRole}
               search={search}
             />
           )}
