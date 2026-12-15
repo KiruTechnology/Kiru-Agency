@@ -254,26 +254,28 @@ function WorkspaceNavigation({
         })}
       </nav>
       {!compact && (
-        <div className="mt-auto px-4 pb-6 border-t border-primary-foreground/10">
+        <div className="mt-auto px-4 pb-6 border-t border-navy/20 bg-navy/30">
           <Button
             type="button"
             variant="ghost"
-            className="w-full flex items-center gap-3 px-3 py-3 text-left rounded-lg hover:bg-primary-foreground/5 transition-colors"
+            className="w-full flex items-center gap-3 px-3 py-3 text-left rounded-lg hover:bg-navy/50 transition-colors border-transparent focus-visible:border-gold"
             onClick={() => setUserMenuOpen((prev) => !prev)}
             aria-label="Open user menu"
           >
             <div className="flex items-center gap-2">
-              <User className="h-5 w-5 shrink-0" />
+              <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gold/10 text-gold-deep font-semibold">
+                <User className="h-5 w-5" />
+              </div>
               <div className="min-w-0">
                 <p className="text-sm font-medium text-primary-foreground truncate">
                   {user?.email?.split('@')[0] ?? 'User'}
                 </p>
-                <p className="text-[10px] text-primary-foreground/50 truncate">
+                <p className="text-[10px] text-navy-soft/70 truncate">
                   {user?.email ?? 'No email'}
                 </p>
               </div>
             </div>
-            <span className="ml-auto text-primary-foreground/60">
+            <span className="ml-auto text-gold-deep transition-colors">
               {userMenuOpen ? (
                 <ChevronUp className="h-4 w-4" />
               ) : (
@@ -282,40 +284,40 @@ function WorkspaceNavigation({
             </span>
           </Button>
           {userMenuOpen && (
-            <div className="mt-2 space-y-1 rounded-lg border border-border bg-card shadow-md">
+            <div className="mt-3 space-y-1 rounded-lg border border-navy/30 bg-card shadow-gold">
               <Button
                 type="button"
                 variant="ghost"
-                className="w-full flex items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-primary-foreground/5"
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-left text-sm text-primary-foreground hover:bg-gold/10 hover:text-gold-deep transition-colors"
                 asChild
                 onClick={() => setUserMenuOpen(false)}
               >
                 <Link to="/account">
-                  <User className="h-4 w-4 shrink-0" />
+                  <User className="h-4 w-4 shrink-0 text-gold-deep" />
                   Account
                 </Link>
               </Button>
               <Button
                 type="button"
                 variant="ghost"
-                className="w-full flex items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-primary-foreground/5 text-destructive"
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-left text-sm text-primary-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
                 onClick={() => {
                   setUserMenuOpen(false);
                   void signOut();
                 }}
               >
-                <LogOut className="h-4 w-4 shrink-0" />
+                <LogOut className="h-4 w-4 shrink-0 text-destructive" />
                 Logout
               </Button>
               <Button
                 type="button"
                 variant="ghost"
-                className="w-full flex items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-primary-foreground/5"
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-left text-sm text-primary-foreground hover:bg-gold/10 hover:text-gold-deep transition-colors"
                 asChild
                 onClick={() => setUserMenuOpen(false)}
               >
                 <Link to="/">
-                  <Home className="h-4 w-4 shrink-0" />
+                  <Home className="h-4 w-4 shrink-0 text-gold-deep" />
                   Public Site
                 </Link>
               </Button>
@@ -1517,21 +1519,21 @@ function TeamView({
         </p>
       </div>
       {pendingMembers.length > 0 && canManage && onAssign && (
-        <section className="border border-border bg-card p-5">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-4">
+        <section className="border border-navy/20 bg-navy/20 p-5 rounded-lg">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-gold-deep mb-4">
             Pending workspace access
           </h2>
           <div className="space-y-3">
             {pendingMembers.map((person) => (
               <div
                 key={person.user_id}
-                className="flex items-center justify-between gap-3 p-3 bg-muted/30 rounded-lg"
+                className="flex items-center justify-between gap-3 p-3 bg-navy/10 rounded-lg border border-navy/10"
               >
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium">
+                  <p className="text-sm font-medium text-primary-foreground">
                     {person.full_name || person.email}
                   </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{person.email}</p>
+                  <p className="mt-0.5 text-xs text-navy-soft/70">{person.email}</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <Select
@@ -1539,7 +1541,7 @@ function TeamView({
                     onValueChange={(v) =>
                       setPendingRole(v as "admin" | "manager" | "staff")
                     }
-                    className="w-[150px]"
+                    className="w-[150px] border-navy/30"
                   >
                     <SelectTrigger>
                       <SelectValue placeholder="Role" />
@@ -1555,6 +1557,7 @@ function TeamView({
                     size="sm"
                     onClick={() => void onAssign(person.user_id, pendingRole)}
                     disabled={!pendingRole}
+                    className="bg-gold text-navy-deep hover:bg-gold-deep hover:text-primary-foreground disabled:opacity-50"
                   >
                     Assign
                   </Button>
