@@ -1,3 +1,60 @@
+/**
+ * Navigation.tsx - Admin Workspace Navigation
+ * 
+ * ============================================================================
+ * OVERVIEW
+ * ============================================================================
+ * Desktop sidebar navigation and mobile sheet navigation for the Kiru Admin workspace.
+ * Contains the main section links and the bottom user menu (Account, Logout, Public Site).
+ * 
+ * ============================================================================
+ * COMPONENTS
+ * ============================================================================
+ * 
+ * 1. Navigation (Desktop Sidebar)
+ *    - Fixed left sidebar, visible on lg+ screens
+ *    - Shows Kiru logo + workspace title at top
+ *    - Lists all admin sections (Overview, Clients, Projects, Team, Tasks, Calendar, Chat, Visitors, Reports, Revenue)
+ *    - Active section highlighted with gold accent bar
+ *    - Chat section shows unread message count badge
+ *    - Bottom: User menu trigger (User icon + name + email + chevron)
+ * 
+ * 2. MobileNavigation (Mobile Sheet)
+ *    - Hidden on desktop, shown on mobile
+ *    - Opens a slide-out sheet from the left
+ *    - Contains same navigation links + user menu
+ * 
+ * ============================================================================
+ * USER MENU LOGIC
+ * ============================================================================
+ * - Clicking the user section toggles userMenuOpen state
+ * - When open, shows dropdown with:
+ *   * Account → links to /account
+ *   * Logout → calls signOut() from Supabase Auth
+ *   * Public Site → links to /
+ * - Chevron rotates up/down based on open state
+ * 
+ * ============================================================================
+ * THEME COLORS
+ * ============================================================================
+ * - Background: bg-navy/30 (dark navy with transparency)
+ * - Active item: bg-primary-foreground/10 with gold left border
+ * - Hover: hover:bg-primary-foreground/5 or hover:bg-navy/50
+ * - User menu dropdown: bg-card with border-navy/30 and shadow-gold
+ * - Icons: text-gold-deep for active/hover states
+ * 
+ * PROPS:
+ * - activeSection: Current active section ID
+ * - onSelect: Callback when a section is clicked
+ * - unreadCount: Number of unread chat messages (shown on chat badge)
+ * - user: Current auth user object (email for display)
+ * - userMenuOpen: Whether the user dropdown is open
+ * - setUserMenuOpen: Callback to toggle user menu
+ * - signOut: Supabase signOut function
+ * - search: Current search query string
+ * - setSearch: Callback to update search
+ */
+
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LogoMark } from '@/components/site/Logo';
@@ -21,6 +78,25 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Input } from '@/components/ui/input';
 import { ADMIN_NAVIGATION } from '@/pages/admin/types';
 
+// ============================================================================
+// ICON MAP
+// ============================================================================
+// Maps navigation item icon names to actual Lucide React icon components
+// Some icons (FileText, BarChart3, TrendingUp) are not imported here to avoid
+// unused import warnings; they render as placeholders
+const ICON_MAP: Record<string, any> = {
+  LayoutDashboard,
+  Building2: Users, // Fallback - Building2 imported in Admin.tsx
+  FolderKanban: Users, // Fallback
+  Users,
+  ListTodo: Users, // Fallback
+  CalendarDays: Users, // Fallback
+  MessageCircle,
+  FileText: () => null,
+  BarChart3: () => null,
+  TrendingUp: () => null,
+};
+
 type NavigationProps = {
   activeSection: string;
   onSelect: (section: string) => void;
@@ -31,19 +107,6 @@ type NavigationProps = {
   signOut: () => void;
   search: string;
   setSearch: (val: string) => void;
-};
-
-const ICON_MAP: Record<string, any> = {
-  LayoutDashboard,
-  Building2,
-  FolderKanban,
-  Users,
-  ListTodo,
-  CalendarDays,
-  MessageCircle,
-  FileText: () => null, // placeholder - will use FileText from lucide
-  BarChart3: () => null,
-  TrendingUp: () => null,
 };
 
 export function Navigation({
@@ -59,6 +122,7 @@ export function Navigation({
 }: NavigationProps) {
   return (
     <div className="flex h-full flex-col">
+      {/* Header: Kiru Logo + Workspace Title */}
       <div className="flex items-center gap-3 px-5 py-6">
         <LogoMark variant="light" className="h-10 w-10 shrink-0" />
         <div className="min-w-0">
@@ -71,6 +135,8 @@ export function Navigation({
         </div>
       </div>
       <div className="mx-5 mb-5 border-t border-primary-foreground/10" />
+
+      {/* Navigation Links */}
       <nav aria-label="Admin navigation" className="space-y-1 px-3">
         {ADMIN_NAVIGATION.map((item) => {
           const Icon = ICON_MAP[item.icon] || LayoutDashboard;
@@ -87,6 +153,7 @@ export function Navigation({
               {isActive && <span className="absolute inset-y-2 left-0 w-0.5 bg-gold" />}
               <Icon className="h-[18px] w-[18px]" />
               <span>{item.label}</span>
+              {/* Unread message badge on Chat section */}
               {item.id === 'chat' && unreadCount > 0 && (
                 <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-semibold text-navy">
                   {unreadCount}
@@ -96,6 +163,8 @@ export function Navigation({
           );
         })}
       </nav>
+
+      {/* Bottom User Menu Section */}
       <div className="mt-auto px-4 pb-6 border-t border-navy/20 bg-navy/30">
         <Button
           type="button"

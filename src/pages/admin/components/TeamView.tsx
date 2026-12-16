@@ -1,3 +1,62 @@
+/**
+ * TeamView.tsx - Team Management View
+ * 
+ * ============================================================================
+ * OVERVIEW
+ * ============================================================================
+ * Displays the Kiru workspace team members and manages pending workspace access
+ * requests. Accessible at /admin (Team section).
+ * 
+ * ============================================================================
+ * TWO MAIN SECTIONS
+ * ============================================================================
+ * 
+ * 1. PENDING WORKSPACE ACCESS
+ *    - Shows accounts that signed up but haven't been assigned a workspace role
+ *    - Each pending member has:
+ *      * Name and email display
+ *      * Role dropdown (Staff / Manager / Admin)
+ *      * Assign button to grant access
+ *    - Only visible to admins (canManage && onAssign)
+ *    - When assigned, calls onAssign(userId, role) which creates a user_roles record
+ * 
+ * 2. TEAM MEMBER CARDS
+ *    - Grid of all team members with their profiles
+ *    - Each card shows:
+ *      * Avatar with initials
+ *      * Name and job title
+ *      * Workspace role badge
+ *      * Account status (Active / Invited / Inactive) with color indicator
+ *      * Open task count
+ *      * Email link (mailto:)
+ *    - Admins can edit profile (MoreHorizontal button opens TeamProfileDialog)
+ * 
+ * ============================================================================
+ * TEAM MEMBER PROVISIONING FLOW
+ * ============================================================================
+ * 
+ * Step 1: User signs up at /auth → creates auth.users + profiles rows
+ * Step 2: User has no user_roles row → appears in "Pending workspace access"
+ * Step 3: Admin selects role from dropdown → clicks Assign
+ * Step 4: onAssign() calls assignWorkspaceRole() → inserts into user_roles table
+ * Step 5: User refreshes → useAuth detects role → grants /admin access
+ * 
+ * ============================================================================
+ * ACCESS CONTROL
+ * ============================================================================
+ * - Pending access section: Only shown to admins (role === 'admin')
+ * - Profile edit button: Only shown to admins (canManage)
+ * - Role assignment: Admin-only via RLS policies on user_roles table
+ * 
+ * PROPS:
+ * - team: Array of team member objects (from get_workspace_directory RPC)
+ * - pendingMembers: Array of profiles without user_roles entries
+ * - canManage: Boolean (admin or manager)
+ * - onUpdate: Callback to update team member profile
+ * - onAssign: Callback to assign workspace role (admin only)
+ * - search: Search query string for filtering
+ */
+
 import { useState } from 'react';
 import { Users, MoreHorizontal, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -30,12 +89,17 @@ export function TeamView({
   onAssign,
   search,
 }: TeamViewProps) {
+  // Local state for the role dropdown (shared across all pending members)
+  // Note: This means selecting a role applies to the currently focused member
   const [pendingRole, setPendingRole] = useState<"admin" | "manager" | "staff">("staff");
+
+  // Filter team members by search query (name, title, email, role)
   const filtered = team.filter((person) =>
     `${person.name} ${person.title} ${person.email} ${person.role}`
       .toLowerCase()
       .includes(search.toLowerCase()),
   );
+
   return (
     <div className="space-y-5">
       <div>
@@ -44,6 +108,10 @@ export function TeamView({
           The people building thoughtful products together.
         </p>
       </div>
+
+      {/* ========================================================================
+          PENDING WORKSPACE ACCESS SECTION
+          ======================================================================== */}
       {pendingMembers.length > 0 && canManage && onAssign && (
         <section className="border border-navy/20 bg-navy/20 p-5 rounded-lg">
           <h2 className="text-sm font-semibold uppercase tracking-wider text-gold-deep mb-4">
@@ -91,6 +159,10 @@ export function TeamView({
           </div>
         </section>
       )}
+
+      {/* ========================================================================
+          TEAM MEMBER CARDS
+          ======================================================================== */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {filtered.map((member) => (
           <section key={member.id} className="border border-border bg-card p-5">

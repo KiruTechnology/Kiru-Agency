@@ -1,3 +1,65 @@
+/**
+ * PendingClientsView.tsx - Client Approval Workflow
+ * 
+ * ============================================================================
+ * OVERVIEW
+ * ============================================================================
+ * Admin view for managing client signups awaiting email confirmation and
+ * admin approval. Accessible at /admin (Pending clients section).
+ * 
+ * ============================================================================
+ * CLIENT ONBOARDING FLOW
+ * ============================================================================
+ * 
+ * Step 1: Client signs up at /auth → selects "I am a Client"
+ * Step 2: System creates pending_clients record (status: pending_confirmation)
+ * Step 3: Supabase sends confirmation email
+ * Step 4: Client confirms email → status changes to "confirmed"
+ * Step 5: Client appears in "Confirmed - Awaiting Admin Approval" section
+ * Step 6: Admin clicks "Approve" → creates clients row + sets status "approved"
+ * Step 7: Admin links client_user_id → client gets portal access
+ * 
+ * ============================================================================
+ * THREE SECTIONS
+ * ============================================================================
+ * 
+ * 1. METRICS CARDS
+ *    - Awaiting Confirmation: Count of pending_confirmation records
+ *    - Confirmed: Count of confirmed records awaiting admin approval
+ *    - Approved: Count of approved records
+ *    - Rejected: Count of rejected records
+ * 
+ * 2. AWAITING EMAIL CONFIRMATION
+ *    - Shows clients who signed up but haven't clicked the email confirmation link
+ *    - Read-only (no admin action possible until they confirm)
+ *    - Informational: tells admin these clients can't access portal yet
+ * 
+ * 3. CONFIRMED - AWAITING ADMIN APPROVAL
+ *    - Shows clients who confirmed email but need admin approval
+ *    - Each has "Approve" and "Reject" buttons
+ *    - Approve: Creates clients row, sets pending_clients status to "approved"
+ *    - Reject: Sets pending_clients status to "rejected"
+ * 
+ * 4. PROCESSED
+ *    - Combined list of approved and rejected clients, sorted by date
+ *    - Shows status badge (green for approved, red for rejected)
+ * 
+ * ============================================================================
+ * APPROVE LOGIC (in Admin.tsx orchestrator)
+ * ============================================================================
+ * 1. Updates pending_clients: status='approved', approved_at=now(), approved_by=current user
+ * 2. Fetches the pending client's email and full_name
+ * 3. Inserts into clients table with status='lead', client_user_id=null
+ * 4. Refreshes workspace data
+ * 
+ * ============================================================================
+ * ACCESS CONTROL
+ * ============================================================================
+ * - Only admins can approve/reject (canManage check in Admin.tsx)
+ * - RLS policies on pending_clients table restrict access to admins/managers
+ * - Rejected clients cannot sign in to the portal
+ */
+
 import { useState } from 'react';
 import { Mail, CheckCircle2, X } from 'lucide-react';
 import { Metric, EmptyState } from '@/pages/admin/components/ui';
@@ -18,6 +80,7 @@ export function PendingClientsView({
   const [approving, setApproving] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<string | null>(null);
 
+  // Categorize pending clients by status
   const pendingConfirmation = pendingClients.filter((c) => c.status === 'pending_confirmation');
   const confirmed = pendingClients.filter((c) => c.status === 'confirmed');
   const approved = pendingClients.filter((c) => c.status === 'approved');
@@ -32,6 +95,7 @@ export function PendingClientsView({
         </p>
       </div>
 
+      {/* Metrics Cards */}
       <div className="grid gap-4 sm:grid-cols-4">
         <Metric
           label="Awaiting Confirmation"
@@ -59,6 +123,7 @@ export function PendingClientsView({
         />
       </div>
 
+      {/* Section 1: Awaiting Email Confirmation (Read-only) */}
       {pendingConfirmation.length > 0 ? (
         <section className="border border-navy/20 bg-card rounded-lg overflow-hidden">
           <div className="border-b border-navy/10 bg-navy/10 px-5 py-4">
@@ -102,6 +167,7 @@ export function PendingClientsView({
         />
       )}
 
+      {/* Section 2: Confirmed - Awaiting Admin Approval (Actionable) */}
       {confirmed.length > 0 ? (
         <section className="border border-border bg-card rounded-lg overflow-hidden mt-6">
           <div className="border-b border-border bg-muted/40 px-5 py-4">
@@ -156,6 +222,7 @@ export function PendingClientsView({
         </section>
       ) : null}
 
+      {/* Section 3: Processed (Approved + Rejected) */}
       {(approved.length > 0 || rejected.length > 0) ? (
         <section className="border border-border bg-card rounded-lg overflow-hidden mt-6">
           <div className="border-b border-border bg-muted/40 px-5 py-4">
