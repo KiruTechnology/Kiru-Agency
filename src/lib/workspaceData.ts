@@ -545,6 +545,184 @@ export async function updateClientMeetingRequest(requestId: string, status: "app
   return data;
 }
 
+export async function loadRevenueData(userId: string, userRole: string): Promise<RevenueSummary> {
+  const isAdminOrManager = userRole === 'admin' || userRole === 'manager';
+  const [projectsResult, paymentsResult] = await Promise.all([
+    supabase.from("projects").select("*, clients(company)").order("created_at", { ascending: false }),
+    supabase.from("project_payments").select("*").order("created_at", { ascending: false }),
+  ]);
+  throwOnError(projectsResult.error);
+  throwOnError(paymentsResult.error);
+
+  const projectRows = projectsResult.data ?? [];
+  const paymentRows = paymentsResult.data ?? [];
+
+  let totalBudget = 0;
+  let totalPaid = 0;
+  let totalRemaining = 0;
+  let paidProjects = 0;
+  let unpaidProjects = 0;
+
+  const clientMap = new Map<string, { name: string; amount: number }>();
+  const monthMap = new Map<string, number>();
+
+  projectRows.forEach((project: any) => {
+    const budget = Number(project.budget_amount || 0);
+    const paid = Number(project.paid_amount || 0);
+    const remaining = Number(project.remaining_amount || 0);
+
+    totalBudget += budget;
+    totalPaid += paid;
+    totalRemaining += remaining;
+
+    if (paid > 0) paidProjects += 1;
+    if (paid === 0 && budget > 0) unpaidProjects += 1;
+
+    const clientName = project.clients?.company || 'Unknown Client';
+    const existing = clientMap.get(clientName) || { name: clientName, amount: 0 };
+    existing.amount += paid;
+    clientMap.set(clientName, existing);
+
+    const date = new Date(project.created_at);
+    const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+    const existingMonth = monthMap.get(monthKey) || 0;
+    monthMap.set(monthKey, existingMonth + paid);
+  });
+
+  const revenueByMonth = Array.from(monthMap.entries())
+    .map(([month, amount]) => ({ month, amount }))
+    .sort((a, b) => a.month.localeCompare(b.month));
+
+  const revenueByClient = Array.from(clientMap.entries())
+    .map(([client, data]) => ({ client: data.name, amount: data.amount }))
+    .sort((a, b) => b.amount - a.amount);
+
+  return {
+    totalBudget,
+    totalPaid,
+    totalRemaining,
+    totalProjects: projectRows.length,
+    paidProjects,
+    unpaidProjects,
+    revenueByMonth,
+    revenueByClient,
+  };
+}
+
+export async function loadProjectPayments(projectId: string): Promise<any[]> {
+  const { data, error } = await supabase
+    .from("project_payments")
+    .select("*")
+    .eq("project_id", projectId)
+    .order("payment_date", { ascending: false });
+  throwOnError(error);
+  return data ?? [];
+}
+
+export async function createProjectPayment(input: {
+  projectId: string;
+  amount: number;
+  paymentDate: string;
+  paymentMethod: string;
+  reference: string | null;
+  notes: string | null;
+  recordedBy: string;
+}) {
+  const { data, error } = await supabase.from("project_payments").insert({
+    project_id: input.projectId,
+    amount: input.amount,
+    payment_date: input.paymentDate,
+    payment_method: input.paymentMethod,
+    reference: input.reference,
+    notes: input.notes,
+    recorded_by: input.recordedBy,
+  }).select("*").single();
+  throwOnError(error);
+  return data;
+}
+
+export async function generateReport(type: ReportData['type'], period: string, startDate: string | null, endDate: string | null, userId: string): Promise<ReportData> {
+  const reportId = `report_${Date.now()}`;
+  const title = `${type.charAt(0).toUpperCase() + type.slice(1)} Report - ${period}`;
+  const description = `Generated on ${new Date().toLocaleDateString()}`;
+  const records: any[] = [];
+  const summary: Record<string, any> = {};
+
+  if (type === 'project') {
+    const [projectsResult] = await Promise.all([
+      supabase.from("projects").select("*, clients(company)").order("created_at", { ascending: false }),
+    ]);
+    throwOnError(projectsResult.error);
+    const projectRows = projectsResult.data ?? [];
+    projectRows.forEach((p: any) => {
+      records.push({
+        id: p.id,
+        name: p.name,
+        client: p.clients?.company || 'Unknown',
+        status: p.status,
+        progress: p.progress,
+        budget: p.budget_amount,
+        paid: p.paid_amount,
+        remaining: p.remaining_amount,
+        created_at: p.created_at,
+      });
+    });
+    summary.totalProjects = projectRows.length;
+    summary.totalBudget = projectRows.reduce((s, p) => s + Number(p.budget_amount || 0), 0);
+    summary.totalPaid = projectRows.reduce((s, p) => s + Number(p.paid_amount || 0), 0);
+  } else if (type === 'team') {
+    const directoryResult = await supabase.rpc("get_workspace_directory");
+    throwOnError(directoryResult.error);
+    const directory = directoryResult.data ?? [];
+    directory.forEach((d: any) => {
+      records.push({
+        id: d.user_id,
+        name: d.full_name,
+        email: d.email,
+        role: d.role,
+        status: d.profile_status,
+        job_title: d.job_title,
+      });
+    });
+    summary.totalMembers = directory.length;
+    summary.byRole = directory.reduce((acc: any, d: any) => {
+      acc[d.role] = (acc[d.role] || 0) + 1;
+      return acc;
+    }, {});
+  } else if (type === 'client') {
+    const [clientsResult] = await Promise.all([
+      supabase.from("clients").select("*, projects(count)").order("created_at", { ascending: false }),
+    ]);
+    throwOnError(clientsResult.error);
+    const clientRows = clientsResult.data ?? [];
+    clientRows.forEach((c: any) => {
+      records.push({
+        id: c.id,
+        name: c.name,
+        company: c.company,
+        email: c.email,
+        status: c.status,
+        services: c.services,
+        projects: c.projects?.length || 0,
+      });
+    });
+    summary.totalClients = clientRows.length;
+    summary.activeClients = clientRows.filter((c: any) => c.status === 'active').length;
+  }
+
+  return {
+    id: reportId,
+    type,
+    title,
+    description,
+    generatedAt: new Date().toISOString(),
+    generatedBy: userId,
+    period,
+    records,
+    summary,
+  };
+}
+
 export function workspaceErrorMessage(error: unknown) {
   return messageOf(error);
 }
