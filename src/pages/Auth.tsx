@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Eye, EyeOff, Mail, User, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, User, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { LogoMark } from "@/components/site/Logo";
@@ -188,7 +188,7 @@ const Auth = () => {
         {mode === "usertype" && (
           <>
             <div className="mt-7 flex items-center gap-3">
-              <ShieldCheck className="h-10 w-10 text-gold-deep" />
+              <LogoMark variant="navy" className="h-10 w-10" />
               <div>
                 <h1 className="font-display text-2xl font-semibold text-navy">{copy.title}</h1>
                 <p className="mt-1 text-sm text-muted-foreground">{copy.description}</p>
@@ -261,7 +261,7 @@ const Auth = () => {
         {mode === "signup" && userType === "client" && (
           <>
             <div className="mt-7 flex items-center gap-3">
-              <Mail className="h-10 w-10 text-gold-deep" />
+              <LogoMark variant="navy" className="h-10 w-10" />
               <div>
                 <h1 className="font-display text-2xl font-semibold text-navy">Create Client Account</h1>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -315,7 +315,7 @@ const Auth = () => {
         {mode === "signup" && userType === "staff" && (
           <>
             <div className="mt-7 flex items-center gap-3">
-              <ShieldCheck className="h-10 w-10 text-primary" />
+              <LogoMark variant="navy" className="h-10 w-10" />
               <div>
                 <h1 className="font-display text-2xl font-semibold text-navy">Create Staff Account</h1>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -383,7 +383,7 @@ const Auth = () => {
         {mode === "pending" && (
           <>
             <div className="mt-7 flex items-center gap-3">
-              <Mail className="h-10 w-10 text-gold-deep" />
+              <LogoMark variant="navy" className="h-10 w-10" />
               <div>
                 <h1 className="font-display text-2xl font-semibold text-navy">Account Pending Confirmation</h1>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -418,7 +418,7 @@ const Auth = () => {
         {mode === "login" && (
           <>
             <div className="mt-7 flex items-center gap-3">
-              <User className="h-10 w-10 text-primary" />
+              <LogoMark variant="navy" className="h-10 w-10" />
               <div>
                 <h1 className="font-display text-2xl font-semibold text-navy">{copy.title}</h1>
                 <p className="mt-1 text-sm text-muted-foreground">{copy.description}</p>
@@ -464,7 +464,7 @@ const Auth = () => {
         {mode === "recovery" && (
           <>
             <div className="mt-7 flex items-center gap-3">
-              <Mail className="h-10 w-10 text-primary" />
+              <LogoMark variant="navy" className="h-10 w-10" />
               <div>
                 <h1 className="font-display text-2xl font-semibold text-navy">{copy.title}</h1>
                 <p className="mt-1 text-sm text-muted-foreground">{copy.description}</p>
@@ -491,7 +491,7 @@ const Auth = () => {
         {mode === "reset" && (
           <>
             <div className="mt-7 flex items-center gap-3">
-              <ShieldCheck className="h-10 w-10 text-primary" />
+              <LogoMark variant="navy" className="h-10 w-10" />
               <div>
                 <h1 className="font-display text-2xl font-semibold text-navy">{copy.title}</h1>
                 <p className="mt-1 text-sm text-muted-foreground">{copy.description}</p>
