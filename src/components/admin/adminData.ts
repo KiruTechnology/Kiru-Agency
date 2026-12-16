@@ -50,6 +50,9 @@ export interface ProjectRecord {
   status: string;
   progress: number;
   dueDate: string | null;
+  budget_amount: number | null;
+  paid_amount: number;
+  remaining_amount: number;
 }
 
 export interface ProjectRequestRecord {
@@ -135,4 +138,48 @@ export function dateOffset(days: number) {
   const date = new Date();
   date.setDate(date.getDate() + days);
   return dateKey(date);
+}
+
+export interface ProjectPaymentRecord {
+  id: string;
+  project_id: string;
+  project_name: string;
+  amount: number;
+  payment_date: string;
+  payment_method: string;
+  reference: string | null;
+  notes: string | null;
+  recorded_by: string;
+  created_at: string;
+}
+
+export interface RevenueSummary {
+  totalBudget: number;
+  totalPaid: number;
+  totalRemaining: number;
+  totalProjects: number;
+  paidProjects: number;
+  unpaidProjects: number;
+  revenueByMonth: { month: string; amount: number }[];
+  revenueByClient: { client: string; amount: number }[];
+}
+
+export interface ReportData {
+  id: string;
+  type: "team" | "client" | "project";
+  title: string;
+  description: string;
+  generatedAt: string;
+  generatedBy: string;
+  period: string;
+  records: any[];
+  summary: Record<string, any>;
+}
+
+export interface ReportFilter {
+  type: "team" | "client" | "project";
+  period: "1week" | "1month" | "1quarter" | "halfyear" | "1year" | "custom";
+  startDate: string | null;
+  endDate: string | null;
+  specificPeriod: string | null;
 }

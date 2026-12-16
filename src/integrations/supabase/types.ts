@@ -594,7 +594,9 @@ export type Database = {
           due_date: string | null
           id: string
           name: string
+          paid_amount: string
           progress: number
+          remaining_amount: string
           start_date: string | null
           status: string
           updated_at: string
@@ -646,7 +648,59 @@ export type Database = {
             referencedColumns: ["user_id"]
           },
         ]
-      }
+      },
+      project_payments: {
+        Row: {
+          amount: string
+          created_at: string
+          id: string
+          payment_date: string
+          payment_method: string
+          project_id: string
+          recorded_by: string
+          reference: string | null
+          notes: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: string
+          created_at?: string
+          id?: string
+          payment_date?: string
+          payment_method?: string
+          project_id: string
+          recorded_by: string
+          reference?: string | null
+          notes?: string | null
+        }
+        Update: {
+          amount?: string
+          created_at?: string
+          id?: string
+          payment_date?: string
+          payment_method?: string
+          project_id?: string
+          recorded_by?: string
+          reference?: string | null
+          notes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_payments_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_payments_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      },
       task_assignees: {
         Row: {
           assigned_by: string
