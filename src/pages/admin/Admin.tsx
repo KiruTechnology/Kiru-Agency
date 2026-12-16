@@ -139,7 +139,7 @@ export default function Admin() {
     visitors: { title: 'Visitors', description: 'Contact form submissions from kiru.tech.' },
     reports: { title: 'Reports', description: 'Generate and export workspace reports.' },
     revenue: { title: 'Revenue', description: 'Track project income and payments.' },
-  }[activeSection];
+  }[activeSection] || { title: 'Workspace', description: 'Kiru Tech internal command centre.' };
 
   const unreadCount = conversations.reduce(
     (sum, conversation) => sum + (conversation.unread || 0),
