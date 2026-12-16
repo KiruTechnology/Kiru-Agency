@@ -243,6 +243,8 @@ export function MobileNavigation({
   userMenuOpen,
   setUserMenuOpen,
   signOut,
+  search,
+  setSearch,
 }: NavigationProps) {
   return (
     <Sheet>
