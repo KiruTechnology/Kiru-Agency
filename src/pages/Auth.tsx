@@ -51,7 +51,10 @@ const Auth = () => {
     setPassword("");
     setConfirmPassword("");
     setFullName("");
-    setUserType("");
+    // Preserve userType when transitioning to signup so the correct form shows.
+    if (mode !== "signup") {
+      setUserType("");
+    }
     setAcceptTerms(false);
     setMessage("");
     setError("");
