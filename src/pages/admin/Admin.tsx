@@ -1,0 +1,591 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { setPageMetadata } from '@/lib/metadata';
+import { useAuth } from '@/hooks/useAuth';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import {
+  Navigation,
+  MobileNavigation,
+  Overview,
+  ClientsView,
+  ProjectsView,
+  TeamView,
+  TasksView,
+  CalendarView,
+  ChatView,
+  VisitorsView,
+  PendingClientsView,
+  ReportsView,
+  RevenueView,
+  NotificationsDialog,
+} from '@/pages/admin/components';
+import {
+  assignWorkspaceRole,
+  createProjectPayment,
+  createWorkspaceActivity,
+  createWorkspaceClient,
+  createWorkspaceConversation,
+  createWorkspaceProject,
+  createWorkspaceRequirement,
+  createWorkspaceTask,
+  generateReport,
+  linkWorkspaceClientAccount,
+  listProfilesWithoutRole,
+  loadAdminWorkspace,
+  loadProjectPayments,
+  loadRevenueData,
+  sendWorkspaceMessage,
+  updateClientMeetingRequest,
+  updateWorkspaceProjectProgress,
+  updateWorkspaceTeamProfile,
+  updateWorkspaceTaskStatus,
+  workspaceErrorMessage,
+} from '@/lib/workspaceData';
+import type {
+  ClientRecord,
+  ProjectRecord,
+  ProjectRequestRecord,
+  MeetingRequestRecord,
+  TeamMember,
+  TaskRecord,
+  ActivityRecord,
+  Conversation,
+  PendingClientRecord,
+  VisitorRecord,
+  RevenueSummary,
+  ReportFilter,
+} from '@/components/admin/adminData';
+
+export default function Admin() {
+  // ============ Page metadata ============
+  useEffect(() => {
+    setPageMetadata({
+      title: 'Command Centre — Kiru Tech',
+      description: 'Kiru Tech internal command centre.',
+      robots: 'noindex, nofollow',
+    });
+  }, []);
+
+  // ============ Auth ============
+  const { user, role, signOut } = useAuth();
+  const canManage = role === 'admin' || role === 'manager';
+  const canViewRevenue = role === 'admin' || role === 'manager';
+
+  // ============ Section state ============
+  const [activeSection, setActiveSection] = useState('overview');
+  const [search, setSearch] = useState('');
+
+  // ============ UI state ============
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
+
+  // ============ Data state ============
+  const [clients, setClients] = useState<ClientRecord[]>([]);
+  const [projects, setProjects] = useState<ProjectRecord[]>([]);
+  const [projectRequests, setProjectRequests] = useState<ProjectRequestRecord[]>([]);
+  const [meetingRequests, setMeetingRequests] = useState<MeetingRequestRecord[]>([]);
+  const [team, setTeam] = useState<TeamMember[]>([]);
+  const [pendingMembers, setPendingMembers] = useState<{
+    user_id: string;
+    email: string;
+    full_name: string | null;
+  }[]>([]);
+  const [pendingClients, setPendingClients] = useState<PendingClientRecord[]>([]);
+  const [visitors, setVisitors] = useState<VisitorRecord[]>([]);
+  const [tasks, setTasks] = useState<TaskRecord[]>([]);
+  const [activities, setActivities] = useState<ActivityRecord[]>([]);
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [revenueData, setRevenueData] = useState<RevenueSummary>({
+    totalBudget: 0,
+    totalPaid: 0,
+    totalRemaining: 0,
+    totalProjects: 0,
+    paidProjects: 0,
+    unpaidProjects: 0,
+    revenueByMonth: [],
+    revenueByClient: [],
+  });
+
+  const [reportFilter, setReportFilter] = useState<ReportFilter>({
+    type: 'project',
+    period: '1month',
+    startDate: null,
+    endDate: null,
+    specificPeriod: null,
+  });
+
+  // ============ Loading state ============
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+
+  // ============ Derived state ============
+  const section = {
+    overview: { title: 'Overview', description: 'A clear view of work across your studio.' },
+    clients: { title: 'Clients', description: 'Relationships, services, and active work.' },
+    projects: {
+      title: 'Projects',
+      description: 'Project ownership, delivery progress, and requirements.',
+    },
+    team: { title: 'Team', description: 'People, roles, and today’s availability.' },
+    tasks: {
+      title: 'Tasks',
+      description: 'Keep delivery moving, one clear next step at a time.',
+    },
+    calendar: {
+      title: 'Calendar',
+      description: 'Meetings, milestones, and protected focus time.',
+    },
+    chat: { title: 'Team chat', description: 'Stay close to the work and the people behind it.' },
+    visitors: { title: 'Visitors', description: 'Contact form submissions from kiru.tech.' },
+    reports: { title: 'Reports', description: 'Generate and export workspace reports.' },
+    revenue: { title: 'Revenue', description: 'Track project income and payments.' },
+  }[activeSection];
+
+  const unreadCount = conversations.reduce(
+    (sum, conversation) => sum + (conversation.unread || 0),
+    0,
+  );
+  const teamUnreadCount = team.filter((t) => t.status === 'Invited').length;
+  const projectsWithUpdates = projects.filter((p) => p.progress > 0 && p.progress < 100).length;
+  const pendingClientCount = pendingClients.filter((c) => c.status === 'pending_confirmation').length;
+  const totalNotifications = unreadCount + teamUnreadCount + projectsWithUpdates + pendingClientCount;
+
+  // ============ Data loading ============
+  const refreshWorkspace = useCallback(
+    async (showLoading = true) => {
+      if (!user) {
+        setLoading(false);
+        return false;
+      }
+      if (showLoading) setLoading(true);
+      setLoadError('');
+      try {
+        const workspace = await loadAdminWorkspace(user.id);
+        setClients(workspace.clients);
+        setProjects(workspace.projects);
+        setProjectRequests(workspace.projectRequests);
+        setMeetingRequests(workspace.meetingRequests);
+        setTeam(workspace.team);
+        setTasks(workspace.tasks);
+        setActivities(workspace.activities);
+        setConversations(workspace.conversations);
+
+        try {
+          const pending = await listProfilesWithoutRole();
+          setPendingMembers(pending);
+        } catch {
+          // Non-fatal
+        }
+
+        try {
+          const pendingClientsData = await supabase
+            .from('pending_clients')
+            .select('*')
+            .order('created_at', { ascending: false });
+          setPendingClients(pendingClientsData.data ?? []);
+        } catch {
+          // Non-fatal
+        }
+
+        try {
+          const visitorsData = await supabase
+            .from('contact_inquiries')
+            .select('*')
+            .order('created_at', { ascending: false });
+          setVisitors(visitorsData.data ?? []);
+        } catch {
+          // Non-fatal
+        }
+
+        try {
+          const revenue = await loadRevenueData(user.id, role || 'staff');
+          setRevenueData(revenue);
+        } catch {
+          // Non-fatal
+        }
+
+        return true;
+      } catch (caught) {
+        const message = workspaceErrorMessage(caught);
+        setLoadError(message);
+        return false;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [user, role],
+  );
+
+  useEffect(() => {
+    void refreshWorkspace();
+  }, [refreshWorkspace]);
+
+  // ============ Mutations ============
+  const mutate = async (operation: () => Promise<unknown>): Promise<boolean> => {
+    try {
+      await operation();
+      if (!(await refreshWorkspace(false))) return false;
+      toast.success('Changes saved.');
+      return true;
+    } catch (caught) {
+      toast.error(workspaceErrorMessage(caught));
+      return false;
+    }
+  };
+
+  const addClient = (client: Omit<ClientRecord, 'id' | 'initials' | 'tone' | 'projects' | 'linkedAccount'>) =>
+    mutate(async () => {
+      if (!user) throw new Error('Sign in to add a client.');
+      await createWorkspaceClient(client, user.id);
+    });
+
+  const linkClientAccount = (clientId: string, email: string) =>
+    mutate(() => linkWorkspaceClientAccount(clientId, email));
+
+  const addProject = (project: {
+    clientId: string;
+    name: string;
+    description: string;
+    dueDate: string | null;
+  }) =>
+    mutate(async () => {
+      if (!user) throw new Error('Sign in to create a project.');
+      await createWorkspaceProject(project, user.id);
+    });
+
+  const addRequirement = (request: {
+    projectId: string;
+    title: string;
+    description: string;
+    requestType: 'requirement';
+  }) =>
+    mutate(async () => {
+      if (!user) throw new Error('Sign in to add a requirement.');
+      await createWorkspaceRequirement(request, user.id);
+    });
+
+  const changeProjectProgress = (projectId: string, progress: number) =>
+    mutate(() => updateWorkspaceProjectProgress(projectId, progress));
+
+  const updateTeamProfile = (profile: { userId: string; fullName: string; jobTitle: string }) =>
+    mutate(() => updateWorkspaceTeamProfile(profile));
+
+  const assignRole = (userId: string, role: 'admin' | 'manager' | 'staff') =>
+    mutate(() => assignWorkspaceRole({ userId, role }));
+
+  const addTask = (task: Omit<TaskRecord, 'id'>) =>
+    mutate(async () => {
+      if (!user) throw new Error('Sign in to create a task.');
+      await createWorkspaceTask(task, user.id);
+    });
+
+  const changeTaskStatus = (id: string, status: TaskRecord['status']) =>
+    mutate(() => updateWorkspaceTaskStatus(id, status));
+
+  const addActivity = (activity: Omit<ActivityRecord, 'id'>) =>
+    mutate(async () => {
+      if (!user) throw new Error('Sign in to schedule an activity.');
+      await createWorkspaceActivity(activity, user.id);
+    });
+
+  const updateMeetingStatus = (requestId: string, status: 'approved' | 'declined') =>
+    mutate(() => updateClientMeetingRequest(requestId, status));
+
+  const sendMessage = async (conversationId: string, text: string) => {
+    if (!user) throw new Error('Sign in to send a message.');
+    await sendWorkspaceMessage(conversationId, text, user.id);
+    await refreshWorkspace(false);
+  };
+
+  const addConversation = async (title: string) => {
+    if (!user) throw new Error('Sign in to create a conversation.');
+    const id = await createWorkspaceConversation(title, user.id);
+    await refreshWorkspace(false);
+    toast.success('Conversation created.');
+    return id;
+  };
+
+  const approvePendingClient = async (id: string) => {
+    await mutate(async () => {
+      const { error } = await supabase.from('pending_clients').update({
+        status: 'approved',
+        approved_at: new Date().toISOString(),
+        approved_by: user?.id,
+      }).eq('id', id);
+      if (error) throw error;
+
+      const { data: pending } = await supabase
+        .from('pending_clients')
+        .select('email, full_name')
+        .eq('id', id)
+        .single();
+      if (pending) {
+        await supabase.from('clients').insert({
+          name: pending.full_name,
+          company: pending.full_name,
+          email: pending.email,
+          services: [],
+          status: 'lead',
+          created_by: user?.id,
+          client_user_id: null,
+        });
+      }
+    });
+  };
+
+  const rejectPendingClient = async (id: string) => {
+    await mutate(async () => {
+      const { error } = await supabase.from('pending_clients').update({
+        status: 'rejected',
+      }).eq('id', id);
+      if (error) throw error;
+    });
+  };
+
+  const recordProjectPayment = async (input: {
+    projectId: string;
+    amount: number;
+    paymentDate: string;
+    paymentMethod: string;
+    reference: string | null;
+    notes: string | null;
+    recordedBy: string;
+  }) => {
+    await mutate(async () => {
+      const { error } = await createProjectPayment(input);
+      if (error) throw error;
+
+      const { data: project } = await supabase
+        .from('projects')
+        .select('paid_amount, budget_amount')
+        .eq('id', input.projectId)
+        .single();
+      if (project) {
+        const newPaid = Number(project.paid_amount || 0) + input.amount;
+        const budget = Number(project.budget_amount || 0);
+        const remaining = Math.max(budget - newPaid, 0);
+        await supabase.from('projects').update({ paid_amount: newPaid, remaining_amount: remaining }).eq('id', input.projectId);
+      }
+    });
+  };
+
+  const selectSection = (nextSection: string) => {
+    setActiveSection(nextSection);
+    setSearch('');
+  };
+
+  // ============ Render ============
+  if (loading) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gold"></div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-muted/40 text-foreground">
+      <a className="skip-link" href="#admin-main">
+        Skip to workspace content
+      </a>
+
+      {/* Desktop sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[248px] flex-col bg-navy lg:flex">
+        <Navigation
+          activeSection={activeSection}
+          onSelect={selectSection}
+          unreadCount={unreadCount}
+          user={user}
+          userMenuOpen={userMenuOpen}
+          setUserMenuOpen={setUserMenuOpen}
+          signOut={signOut}
+          search={search}
+          setSearch={setSearch}
+        />
+      </aside>
+
+      <div className="min-w-0 lg:pl-[248px]">
+        {/* Top header */}
+        <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between gap-3 border-b border-border bg-background/95 px-4 backdrop-blur sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <MobileNavigation
+              activeSection={activeSection}
+              onSelect={selectSection}
+              unreadCount={unreadCount}
+              user={user}
+              userMenuOpen={userMenuOpen}
+              setUserMenuOpen={setUserMenuOpen}
+              signOut={signOut}
+              search={search}
+              setSearch={setSearch}
+            />
+            <div className="hidden min-w-0 sm:block">
+              <p className="truncate text-xs text-muted-foreground">
+                Workspace <span className="px-1.5">/</span>
+                <span className="text-foreground">{section.title}</span>
+              </p>
+              <p className="mt-1 truncate text-sm font-medium">Kiru Tech</p>
+            </div>
+          </div>
+          <div className="flex min-w-0 items-center justify-end gap-2 sm:gap-3">
+            <div className="relative hidden w-48 md:block xl:w-64">
+              <Input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search workspace"
+                aria-label="Search workspace"
+                className="h-9 pl-9 text-xs"
+              />
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="relative h-9 w-9 text-muted-foreground"
+              aria-label="Notifications"
+              onClick={() => setNotificationsOpen(true)}
+            >
+              <Bell className="h-4 w-4" />
+              {unreadCount > 0 && (
+                <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-gold" />
+              )}
+            </Button>
+            {notificationsOpen && (
+              <NotificationsDialog
+                activities={activities}
+                clients={clients}
+                onClose={() => setNotificationsOpen(false)}
+              />
+            )}
+            <Button asChild type="button" variant="outline" size="sm">
+              <a href="/account">Account</a>
+            </Button>
+          </div>
+        </header>
+
+        {/* Main content */}
+        <main id="admin-main" tabIndex={-1} className="mx-auto max-w-[1440px] p-4 sm:p-6 lg:p-8">
+          {loadError && (
+            <div
+              role="alert"
+              className="mb-5 flex flex-wrap items-center justify-between gap-3 border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive"
+            >
+              <span>Could not load workspace data: {loadError}</span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void refreshWorkspace()}
+              >
+                Retry
+              </Button>
+            </div>
+          )}
+
+          {activeSection === 'overview' && (
+            <Overview
+              clients={clients}
+              team={team}
+              tasks={tasks}
+              activities={activities}
+              onNavigate={selectSection}
+            />
+          )}
+          {activeSection === 'clients' && (
+            <ClientsView
+              clients={clients}
+              canManage={canManage}
+              canLink={role === 'admin'}
+              onSave={addClient}
+              onLink={linkClientAccount}
+              search={search}
+            />
+          )}
+          {activeSection === 'projects' && (
+            <ProjectsView
+              projects={projects}
+              clients={clients}
+              requests={projectRequests}
+              canManage={canManage}
+              onCreate={addProject}
+              onCreateRequirement={addRequirement}
+              onProgressChange={changeProjectProgress}
+            />
+          )}
+          {activeSection === 'team' && (
+            <TeamView
+              team={team}
+              pendingMembers={pendingMembers}
+              canManage={role === 'admin'}
+              onUpdate={updateTeamProfile}
+              onAssign={assignRole}
+              search={search}
+            />
+          )}
+          {activeSection === 'tasks' && (
+            <TasksView
+              tasks={tasks}
+              team={team}
+              projects={projects}
+              canManage={canManage}
+              onSave={addTask}
+              onStatusChange={changeTaskStatus}
+              search={search}
+            />
+          )}
+          {activeSection === 'calendar' && (
+            <CalendarView
+              activities={activities}
+              clients={clients}
+              meetingRequests={meetingRequests}
+              canManage={canManage}
+              onSave={addActivity}
+              onMeetingStatus={updateMeetingStatus}
+            />
+          )}
+          {activeSection === 'chat' && (
+            <ChatView
+              conversations={conversations}
+              onSendMessage={sendMessage}
+              onCreateConversation={addConversation}
+              canCreate={canManage}
+              search={search}
+            />
+          )}
+          {activeSection === 'visitors' && (
+            <VisitorsView visitors={visitors} />
+          )}
+          {activeSection === 'pending-clients' && (
+            <PendingClientsView
+              pendingClients={pendingClients}
+              onApprove={approvePendingClient}
+              onReject={rejectPendingClient}
+            />
+          )}
+          {activeSection === 'reports' && (
+            <ReportsView
+              filter={reportFilter}
+              setFilter={setReportFilter}
+              projects={projects}
+              team={team}
+              clients={clients}
+              generateReport={generateReport}
+              userId={user?.id || ''}
+            />
+          )}
+          {activeSection === 'revenue' && (
+            <RevenueView
+              revenue={revenueData}
+              projects={projects}
+              canManage={canManage}
+              onRecordPayment={recordProjectPayment}
+            />
+          )}
+          <p className="mt-8 border-t border-border pt-4 text-center text-[10px] text-muted-foreground">
+            Workspace records are saved to Kiru Cloud.
+          </p>
+        </main>
+      </div>
+    </div>
+  );
+}
