@@ -3,6 +3,7 @@ import { Building2, Filter, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
 import {
   Select,
   SelectContent,
@@ -47,10 +48,7 @@ export function ClientsView({
           </p>
         </div>
         {canManage && (
-          <button
-            onClick={() => {}}
-            className="gap-2 flex items-center"
-          >
+          <button onClick={() => {}} className="gap-2 flex items-center">
             Add client
           </button>
         )}

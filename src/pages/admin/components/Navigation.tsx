@@ -1,16 +1,16 @@
 /**
  * Navigation.tsx - Admin Workspace Navigation
- * 
+ *
  * ============================================================================
  * OVERVIEW
  * ============================================================================
  * Desktop sidebar navigation and mobile sheet navigation for the Kiru Admin workspace.
  * Contains the main section links and the bottom user menu (Account, Logout, Public Site).
- * 
+ *
  * ============================================================================
  * COMPONENTS
  * ============================================================================
- * 
+ *
  * 1. Navigation (Desktop Sidebar)
  *    - Fixed left sidebar, visible on lg+ screens
  *    - Shows Kiru logo + workspace title at top
@@ -18,12 +18,12 @@
  *    - Active section highlighted with gold accent bar
  *    - Chat section shows unread message count badge
  *    - Bottom: User menu trigger (User icon + name + email + chevron)
- * 
+ *
  * 2. MobileNavigation (Mobile Sheet)
  *    - Hidden on desktop, shown on mobile
  *    - Opens a slide-out sheet from the left
  *    - Contains same navigation links + user menu
- * 
+ *
  * ============================================================================
  * USER MENU LOGIC
  * ============================================================================
@@ -33,7 +33,7 @@
  *   * Logout → calls signOut() from Supabase Auth
  *   * Public Site → links to /
  * - Chevron rotates up/down based on open state
- * 
+ *
  * ============================================================================
  * THEME COLORS
  * ============================================================================
@@ -42,7 +42,7 @@
  * - Hover: hover:bg-primary-foreground/5 or hover:bg-navy/50
  * - User menu dropdown: bg-card with border-navy/30 and shadow-gold
  * - Icons: text-gold-deep for active/hover states
- * 
+ *
  * PROPS:
  * - activeSection: Current active section ID
  * - onSelect: Callback when a section is clicked
@@ -74,7 +74,13 @@ import {
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Badge } from '@/components/ui/badge';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
 import { ADMIN_NAVIGATION } from '@/pages/admin/types';
 
@@ -181,9 +187,7 @@ export function Navigation({
               <p className="text-sm font-medium text-primary-foreground truncate">
                 {user?.email?.split('@')[0] ?? 'User'}
               </p>
-              <p className="text-[10px] text-navy-soft/70 truncate">
-                {user?.email ?? 'No email'}
-              </p>
+              <p className="text-[10px] text-navy-soft/70 truncate">{user?.email ?? 'No email'}</p>
             </div>
           </div>
           <span className="ml-auto text-gold-deep transition-colors">
@@ -259,7 +263,10 @@ export function MobileNavigation({
           <Menu className="h-4 w-4" />
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="w-[280px] border-navy bg-navy p-0 text-primary-foreground">
+      <SheetContent
+        side="left"
+        className="w-[280px] border-navy bg-navy p-0 text-primary-foreground"
+      >
         <SheetHeader className="sr-only">
           <SheetTitle>Kiru workspace navigation</SheetTitle>
         </SheetHeader>

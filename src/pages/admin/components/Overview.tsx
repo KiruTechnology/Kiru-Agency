@@ -1,6 +1,12 @@
 import { Building2, CalendarDays, CheckCircle2, ListTodo, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { PanelHeading, Metric, TaskRow, ActivityRow, EmptyState } from '@/pages/admin/components/ui';
+import {
+  PanelHeading,
+  Metric,
+  TaskRow,
+  ActivityRow,
+  EmptyState,
+} from '@/pages/admin/components/ui';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -17,7 +23,9 @@ export function Overview({ clients, team, tasks, activities, onNavigate }: Overv
   const { user } = useAuth();
   const todayDate = new Date();
   const today = `${todayDate.getFullYear()}-${String(todayDate.getMonth() + 1).padStart(2, '0')}-${String(todayDate.getDate()).padStart(2, '0')}`;
-  const openTasks = tasks.filter((task) => task.status === 'pending' || task.status === 'in_progress');
+  const openTasks = tasks.filter(
+    (task) => task.status === 'pending' || task.status === 'in_progress',
+  );
   const meetingsToday = activities
     .filter((activity) => activity.date === today)
     .sort((a, b) => a.time.localeCompare(b.time));
@@ -35,8 +43,7 @@ export function Overview({ clients, team, tasks, activities, onNavigate }: Overv
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="eyebrow">
-            {todayDate.toLocaleDateString('en-US', { weekday: 'long' })} ·{' '}
-            {today}
+            {todayDate.toLocaleDateString('en-US', { weekday: 'long' })} · {today}
           </p>
           <h1 className="mt-3 font-display text-3xl font-semibold sm:text-4xl">{greeting}.</h1>
           <p className="mt-2 max-w-xl text-sm text-muted-foreground">
@@ -74,14 +81,21 @@ export function Overview({ clients, team, tasks, activities, onNavigate }: Overv
         />
         <Metric
           label="Active teammates"
-          value={String(team.filter((person) => person.status === 'Active').length).padStart(2, '0')}
+          value={String(team.filter((person) => person.status === 'Active').length).padStart(
+            2,
+            '0',
+          )}
           note={`of ${team.length} workspace members`}
           icon={Users}
         />
       </div>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(300px,0.9fr)]">
         <section className="min-w-0 border border-border bg-card">
-          <PanelHeading title="Priority work" action="All tasks" onAction={() => onNavigate('tasks')} />
+          <PanelHeading
+            title="Priority work"
+            action="All tasks"
+            onAction={() => onNavigate('tasks')}
+          />
           <div className="divide-y divide-border">
             {openTasks.slice(0, 4).map((task) => (
               <TaskRow key={task.id} task={task} onStatusChange={() => undefined} compact />
@@ -92,7 +106,11 @@ export function Overview({ clients, team, tasks, activities, onNavigate }: Overv
           </div>
         </section>
         <section className="min-w-0 border border-border bg-card">
-          <PanelHeading title="Today’s schedule" action="Calendar" onAction={() => onNavigate('calendar')} />
+          <PanelHeading
+            title="Today’s schedule"
+            action="Calendar"
+            onAction={() => onNavigate('calendar')}
+          />
           <div className="divide-y divide-border">
             {meetingsToday.length ? (
               meetingsToday.map((activity) => <ActivityRow key={activity.id} activity={activity} />)
@@ -111,7 +129,11 @@ export function Overview({ clients, team, tasks, activities, onNavigate }: Overv
         </section>
       </div>
       <section className="border border-border bg-card">
-        <PanelHeading title="Client portfolio" action="View clients" onAction={() => onNavigate('clients')} />
+        <PanelHeading
+          title="Client portfolio"
+          action="View clients"
+          onAction={() => onNavigate('clients')}
+        />
         <div className="grid sm:grid-cols-2 xl:grid-cols-4">
           {clients.slice(0, 4).map((client, index) => (
             <div

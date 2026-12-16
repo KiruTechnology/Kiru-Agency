@@ -1,6 +1,5 @@
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
   Select,
@@ -10,8 +9,30 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, CircleDot, Filter, ListTodo, MessageCircle, MoreHorizontal, Plus, Search, Send, Users, X } from 'lucide-react';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  ArrowRight,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  CircleDot,
+  Filter,
+  ListTodo,
+  MessageCircle,
+  MoreHorizontal,
+  Plus,
+  Search,
+  Send,
+  Users,
+  X,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -205,7 +226,9 @@ export function TaskRow({
       </div>
       {!compact && (
         <div className="hidden sm:block">
-          <span className={`inline-flex min-w-[66px] items-center gap-1.5 text-xs ${task.priority === 'High' ? 'text-status-cancelled' : task.priority === 'Medium' ? 'text-status-pending' : 'text-muted-foreground'}`}>
+          <span
+            className={`inline-flex min-w-[66px] items-center gap-1.5 text-xs ${task.priority === 'High' ? 'text-status-cancelled' : task.priority === 'Medium' ? 'text-status-pending' : 'text-muted-foreground'}`}
+          >
             <CircleDot className="h-3 w-3" />
             {task.priority}
           </span>
@@ -232,7 +255,9 @@ export function PriorityBadge({ priority }: { priority: string }) {
     Low: 'text-muted-foreground',
   };
   return (
-    <span className={`inline-flex min-w-[66px] items-center gap-1.5 text-xs ${styles[priority] || styles.Low}`}>
+    <span
+      className={`inline-flex min-w-[66px] items-center gap-1.5 text-xs ${styles[priority] || styles.Low}`}
+    >
       <CircleDot className="h-3 w-3" />
       {priority}
     </span>
@@ -303,7 +328,8 @@ export function NotificationsDialog({
                     <div className="min-w-0 flex-1">
                       <p className="font-medium leading-none">{activity.title}</p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        {activity.date} {activity.time}{client ? ` · ${client}` : ''}
+                        {activity.date} {activity.time}
+                        {client ? ` · ${client}` : ''}
                       </p>
                     </div>
                   </div>
@@ -311,9 +337,7 @@ export function NotificationsDialog({
               })}
             </div>
           ) : (
-            <p className="text-xs text-muted-foreground text-center py-8">
-              No recent activity.
-            </p>
+            <p className="text-xs text-muted-foreground text-center py-8">No recent activity.</p>
           )}
         </div>
         <DialogFooter className="px-6 py-3">

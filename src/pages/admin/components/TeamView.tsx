@@ -1,16 +1,16 @@
 /**
  * TeamView.tsx - Team Management View
- * 
+ *
  * ============================================================================
  * OVERVIEW
  * ============================================================================
  * Displays the Kiru workspace team members and manages pending workspace access
  * requests. Accessible at /admin (Team section).
- * 
+ *
  * ============================================================================
  * TWO MAIN SECTIONS
  * ============================================================================
- * 
+ *
  * 1. PENDING WORKSPACE ACCESS
  *    - Shows accounts that signed up but haven't been assigned a workspace role
  *    - Each pending member has:
@@ -19,7 +19,7 @@
  *      * Assign button to grant access
  *    - Only visible to admins (canManage && onAssign)
  *    - When assigned, calls onAssign(userId, role) which creates a user_roles record
- * 
+ *
  * 2. TEAM MEMBER CARDS
  *    - Grid of all team members with their profiles
  *    - Each card shows:
@@ -30,24 +30,24 @@
  *      * Open task count
  *      * Email link (mailto:)
  *    - Admins can edit profile (MoreHorizontal button opens TeamProfileDialog)
- * 
+ *
  * ============================================================================
  * TEAM MEMBER PROVISIONING FLOW
  * ============================================================================
- * 
+ *
  * Step 1: User signs up at /auth → creates auth.users + profiles rows
  * Step 2: User has no user_roles row → appears in "Pending workspace access"
  * Step 3: Admin selects role from dropdown → clicks Assign
  * Step 4: onAssign() calls assignWorkspaceRole() → inserts into user_roles table
  * Step 5: User refreshes → useAuth detects role → grants /admin access
- * 
+ *
  * ============================================================================
  * ACCESS CONTROL
  * ============================================================================
  * - Pending access section: Only shown to admins (role === 'admin')
  * - Profile edit button: Only shown to admins (canManage)
  * - Role assignment: Admin-only via RLS policies on user_roles table
- * 
+ *
  * PROPS:
  * - team: Array of team member objects (from get_workspace_directory RPC)
  * - pendingMembers: Array of profiles without user_roles entries
@@ -91,7 +91,7 @@ export function TeamView({
 }: TeamViewProps) {
   // Local state for the role dropdown (shared across all pending members)
   // Note: This means selecting a role applies to the currently focused member
-  const [pendingRole, setPendingRole] = useState<"admin" | "manager" | "staff">("staff");
+  const [pendingRole, setPendingRole] = useState<'admin' | 'manager' | 'staff'>('staff');
 
   // Filter team members by search query (name, title, email, role)
   const filtered = team.filter((person) =>

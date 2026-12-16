@@ -40,9 +40,7 @@ export function ProjectsView({
             Project ownership, delivery progress, and requirements.
           </p>
         </div>
-        {canManage && (
-          <button className="gap-2 flex items-center">New project</button>
-        )}
+        {canManage && <button className="gap-2 flex items-center">New project</button>}
       </div>
       <div className="grid gap-4 xl:grid-cols-2">
         {projects.map((project) => {

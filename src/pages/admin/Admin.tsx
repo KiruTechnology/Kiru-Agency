@@ -3,6 +3,7 @@ import { setPageMetadata } from '@/lib/metadata';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { Bell } from 'lucide-react';
 import {
   Navigation,
   MobileNavigation,
@@ -56,6 +57,8 @@ import type {
   ReportFilter,
 } from '@/components/admin/adminData';
 
+import { Input, Button } from '@/components/ui';
+
 export default function Admin() {
   // ============ Page metadata ============
   useEffect(() => {
@@ -85,11 +88,13 @@ export default function Admin() {
   const [projectRequests, setProjectRequests] = useState<ProjectRequestRecord[]>([]);
   const [meetingRequests, setMeetingRequests] = useState<MeetingRequestRecord[]>([]);
   const [team, setTeam] = useState<TeamMember[]>([]);
-  const [pendingMembers, setPendingMembers] = useState<{
-    user_id: string;
-    email: string;
-    full_name: string | null;
-  }[]>([]);
+  const [pendingMembers, setPendingMembers] = useState<
+    {
+      user_id: string;
+      email: string;
+      full_name: string | null;
+    }[]
+  >([]);
   const [pendingClients, setPendingClients] = useState<PendingClientRecord[]>([]);
   const [visitors, setVisitors] = useState<VisitorRecord[]>([]);
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
@@ -147,8 +152,11 @@ export default function Admin() {
   );
   const teamUnreadCount = team.filter((t) => t.status === 'Invited').length;
   const projectsWithUpdates = projects.filter((p) => p.progress > 0 && p.progress < 100).length;
-  const pendingClientCount = pendingClients.filter((c) => c.status === 'pending_confirmation').length;
-  const totalNotifications = unreadCount + teamUnreadCount + projectsWithUpdates + pendingClientCount;
+  const pendingClientCount = pendingClients.filter(
+    (c) => c.status === 'pending_confirmation',
+  ).length;
+  const totalNotifications =
+    unreadCount + teamUnreadCount + projectsWithUpdates + pendingClientCount;
 
   // ============ Data loading ============
   const refreshWorkspace = useCallback(
@@ -233,7 +241,9 @@ export default function Admin() {
     }
   };
 
-  const addClient = (client: Omit<ClientRecord, 'id' | 'initials' | 'tone' | 'projects' | 'linkedAccount'>) =>
+  const addClient = (
+    client: Omit<ClientRecord, 'id' | 'initials' | 'tone' | 'projects' | 'linkedAccount'>,
+  ) =>
     mutate(async () => {
       if (!user) throw new Error('Sign in to add a client.');
       await createWorkspaceClient(client, user.id);
@@ -307,11 +317,14 @@ export default function Admin() {
 
   const approvePendingClient = async (id: string) => {
     await mutate(async () => {
-      const { error } = await supabase.from('pending_clients').update({
-        status: 'approved',
-        approved_at: new Date().toISOString(),
-        approved_by: user?.id,
-      }).eq('id', id);
+      const { error } = await supabase
+        .from('pending_clients')
+        .update({
+          status: 'approved',
+          approved_at: new Date().toISOString(),
+          approved_by: user?.id,
+        })
+        .eq('id', id);
       if (error) throw error;
 
       const { data: pending } = await supabase
@@ -335,9 +348,12 @@ export default function Admin() {
 
   const rejectPendingClient = async (id: string) => {
     await mutate(async () => {
-      const { error } = await supabase.from('pending_clients').update({
-        status: 'rejected',
-      }).eq('id', id);
+      const { error } = await supabase
+        .from('pending_clients')
+        .update({
+          status: 'rejected',
+        })
+        .eq('id', id);
       if (error) throw error;
     });
   };
@@ -364,7 +380,10 @@ export default function Admin() {
         const newPaid = Number(project.paid_amount || 0) + input.amount;
         const budget = Number(project.budget_amount || 0);
         const remaining = Math.max(budget - newPaid, 0);
-        await supabase.from('projects').update({ paid_amount: newPaid, remaining_amount: remaining }).eq('id', input.projectId);
+        await supabase
+          .from('projects')
+          .update({ paid_amount: newPaid, remaining_amount: remaining })
+          .eq('id', input.projectId);
       }
     });
   };
@@ -552,9 +571,7 @@ export default function Admin() {
               search={search}
             />
           )}
-          {activeSection === 'visitors' && (
-            <VisitorsView visitors={visitors} />
-          )}
+          {activeSection === 'visitors' && <VisitorsView visitors={visitors} />}
           {activeSection === 'pending-clients' && (
             <PendingClientsView
               pendingClients={pendingClients}

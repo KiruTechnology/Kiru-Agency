@@ -12,7 +12,7 @@ export {
   PriorityBadge,
   ActivityRow,
   NotificationsDialog,
-} from './ui';
+} from './ui.tsx';
 export { Overview } from './Overview';
 export { ClientsView } from './ClientsView';
 export { ProjectsView } from './ProjectsView';
