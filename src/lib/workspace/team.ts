@@ -32,7 +32,6 @@ export async function listProfilesWithoutRole(): Promise<{
   const excludedIds = (rolesData ?? []).map((r) => r.user_id);
 
   // Step 2: Fetch profiles that don't have a role assigned
-  // Note: profiles table does NOT have an email column (email lives in auth.users)
   let query = supabase
     .from("profiles")
     .select("user_id, full_name")
