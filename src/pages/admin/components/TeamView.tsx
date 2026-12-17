@@ -139,7 +139,7 @@ function TeamProfileDialog({
 
 type TeamViewProps = {
   team: TeamMember[];
-  pendingMembers: { user_id: string; email: string; full_name: string | null }[];
+  pendingMembers: { user_id: string; email: string | null; full_name: string | null }[];
   canManage: boolean;
   onUpdate: (input: { userId: string; fullName: string; jobTitle: string }) => Promise<boolean>;
   onAssign?: (userId: string, role: 'admin' | 'manager' | 'staff') => Promise<boolean>;
@@ -190,9 +190,11 @@ export function TeamView({
               >
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-primary-foreground">
-                    {person.full_name || person.email}
+                    {person.full_name || person.email || person.user_id}
                   </p>
-                  <p className="mt-0.5 text-xs text-navy-soft/70">{person.email}</p>
+                  <p className="mt-0.5 text-xs text-navy-soft/70">
+                    {person.email ?? person.full_name ?? 'No email'}
+                  </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <Select
