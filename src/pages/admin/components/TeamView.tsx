@@ -144,6 +144,7 @@ type TeamViewProps = {
   currentUserId: string;
   onUpdate: (input: { userId: string; fullName: string; jobTitle: string }) => Promise<boolean>;
   onAssign?: (userId: string, role: 'admin' | 'manager' | 'staff') => Promise<boolean>;
+  onChangeRole?: (userId: string, role: 'admin' | 'manager' | 'staff') => Promise<boolean>;
   search: string;
 };
 
@@ -154,8 +155,10 @@ export function TeamView({
   currentUserId,
   onUpdate,
   onAssign,
+  onChangeRole,
   search,
 }: TeamViewProps) {
+  const [changeRoleLoading, setChangeRoleLoading] = useState<Record<string, boolean>>({});
   // Per-member role state — each pending member has their own selected role
   const [pendingRoles, setPendingRoles] = useState<Record<string, 'admin' | 'manager' | 'staff'>>(
     {},
@@ -269,9 +272,59 @@ export function TeamView({
             </div>
             <div className="mt-5 flex items-center justify-between border-t border-border pt-4">
               <span className="text-xs text-muted-foreground">Workspace role</span>
-              <Badge variant="secondary" className="rounded-sm">
-                {member.role}
-              </Badge>
+              {canManage && onChangeRole ? (
+                <div className="flex items-center gap-2">
+                  <Select
+                    value={member.role as 'admin' | 'manager' | 'staff'}
+                    onValueChange={(value) => {
+                      if (value === 'admin' || value === 'manager' || value === 'staff') {
+                        void onChangeRole(member.id, value);
+                      }
+                    }}
+                    disabled={changeRoleLoading[member.id]}
+                  >
+                    <SelectTrigger className="w-[140px] border-navy/30">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="staff">Staff</SelectItem>
+                      <SelectItem value="manager">Manager</SelectItem>
+                      {/* Prevent removing the last admin */}
+                      {!(member.role === 'admin' && adminCount <= 1) && (
+                        <SelectItem value="admin">Admin</SelectItem>
+                      )}
+                    </SelectContent>
+                  </Select>
+                  {changeRoleLoading[member.id] && (
+                    <button className="h-7 w-7 p-0 flex items-center justify-center rounded">
+                      <svg
+                        className="animate-spin h-4 w-4 text-muted-foreground"
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                      >
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        ></circle>
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                        ></path>
+                      </svg>
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <Badge variant="secondary" className="rounded-sm">
+                  {member.role}
+                </Badge>
+              )}
             </div>
             <div className="mt-3 flex items-center justify-between">
               <span className="text-xs text-muted-foreground">Account status</span>

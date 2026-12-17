@@ -1,4 +1,4 @@
-import { ArrowDownRight, ArrowRight, Blocks, LogIn } from 'lucide-react';
+import { ArrowDownRight, ArrowRight, Blocks } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import heroVideo from '@/assets/CodeCompany.mp4';
@@ -85,20 +85,7 @@ export const Hero = () => {
             className="pointer-events-none absolute inset-0 bg-slate-900/35"
             aria-hidden="true"
           />
-          <div className="relative z-10 flex items-center justify-end gap-2">
-            <Link
-              to="/auth"
-              className="inline-flex h-9 items-center gap-2 border border-white/25 px-4 text-xs font-semibold text-white transition-colors hover:border-white hover:bg-white hover:text-black"
-            >
-              <LogIn className="h-3.5 w-3.5" /> Log in
-            </Link>
-            <Link
-              to="/auth?mode=signup"
-              className="inline-flex h-9 items-center border border-gold bg-gold px-4 text-xs font-bold text-black transition-colors hover:bg-gold-soft"
-            >
-              Sign up
-            </Link>
-          </div>
+
 
           <div className="relative z-10 max-w-lg py-12 lg:py-0">
             <p className="mb-5 text-xs font-bold uppercase tracking-[0.24em] text-gold">

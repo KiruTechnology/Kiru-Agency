@@ -101,7 +101,7 @@ export function GroupMemberSelector({
                     {user.full_name?.split(' ').map((n: string) => n[0]).join('').toUpperCase() || user.email[0].toUpperCase()}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-primary-foreground truncate">
+                    <p className="text-sm font-medium text-navy truncate">
                       {user.full_name || user.email}
                     </p>
                     <p className="text-xs text-muted-foreground truncate">

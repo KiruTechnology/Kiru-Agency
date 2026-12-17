@@ -24,6 +24,7 @@ import {
 } from '@/pages/admin/components';
 import {
   assignWorkspaceRole,
+  changeWorkspaceRole,
   createProjectPayment,
   createWorkspaceActivity,
   createWorkspaceClient,
@@ -324,6 +325,9 @@ export default function Admin() {
 
   const assignRole = (userId: string, role: 'admin' | 'manager' | 'staff') =>
     mutate(() => assignWorkspaceRole({ userId, role }));
+
+  const changeRole = (userId: string, role: 'admin' | 'manager' | 'staff') =>
+    mutate(() => changeWorkspaceRole({ userId, role }));
 
   const addTask = (task: Omit<TaskRecord, 'id'>) =>
     mutate(async () => {
@@ -688,6 +692,7 @@ export default function Admin() {
               currentUserId={user?.id || ''}
               onUpdate={updateTeamProfile}
               onAssign={assignRole}
+              onChangeRole={changeRole}
               search={search}
             />
           )}
@@ -717,7 +722,7 @@ export default function Admin() {
               conversations={conversations}
               onSendMessage={sendMessage}
               onCreateConversation={addConversation}
-              canCreate={canManage}
+              canCreate={true}
               search={search}
               userId={user?.id || ''}
               userRole={role || 'staff'}
