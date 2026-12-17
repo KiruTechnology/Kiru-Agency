@@ -1,0 +1,288 @@
+/**
+ * TeamView.tsx - Team Management View
+ *
+ * ============================================================================
+ * OVERVIEW
+ * ============================================================================
+ * Displays the Kiru workspace team members and manages pending workspace access
+ * requests. Accessible at /admin (Team section).
+ *
+ * ============================================================================
+ * TWO MAIN SECTIONS
+ * ============================================================================
+ *
+ * 1. PENDING WORKSPACE ACCESS
+ *    - Shows accounts that signed up but haven't been assigned a workspace role
+ *    - Each pending member has:
+ *      * Name and email display
+ *      * Role dropdown (Staff / Manager / Admin)
+ *      * Assign button to grant access
+ *    - Only visible to admins (canManage && onAssign)
+ *    - When assigned, calls onAssign(userId, role) which creates a user_roles record
+ *
+ * 2. TEAM MEMBER CARDS
+ *    - Grid of all team members with their profiles
+ *    - Each card shows:
+ *      * Avatar with initials
+ *      * Name and job title
+ *      * Workspace role badge
+ *      * Account status (Active / Invited / Inactive) with color indicator
+ *      * Open task count
+ *      * Email link (mailto:)
+ *    - Admins can edit profile (MoreHorizontal button opens TeamProfileDialog)
+ *
+ * ============================================================================
+ * TEAM MEMBER PROVISIONING FLOW
+ * ============================================================================
+ *
+ * Step 1: User signs up at /auth → creates auth.users + profiles rows
+ * Step 2: User has no user_roles row → appears in "Pending workspace access"
+ * Step 3: Admin selects role from dropdown → clicks Assign
+ * Step 4: onAssign() calls assignWorkspaceRole() → inserts into user_roles table
+ * Step 5: User refreshes → useAuth detects role → grants /admin access
+ *
+ * ============================================================================
+ * ACCESS CONTROL
+ * ============================================================================
+ * - Pending access section: Only shown to admins (role === 'admin')
+ * - Profile edit button: Only shown to admins (canManage)
+ * - Role assignment: Admin-only via RLS policies on user_roles table
+ *
+ * PROPS:
+ * - team: Array of team member objects (from get_workspace_directory RPC)
+ * - pendingMembers: Array of profiles without user_roles entries
+ * - canManage: Boolean (admin or manager)
+ * - onUpdate: Callback to update team member profile
+ * - onAssign: Callback to assign workspace role (admin only)
+ * - search: Search query string for filtering
+ */
+
+import { useState } from 'react';
+import { MoreHorizontal } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
+import { EmptyState, PersonAvatar, FormField } from '@/pages/admin/components/ui';
+import type { TeamMember } from '@/components/admin/adminData';
+
+function TeamProfileDialog({
+  member,
+  onSave,
+}: {
+  member: TeamMember;
+  onSave: (input: { userId: string; fullName: string; jobTitle: string }) => Promise<boolean>;
+}) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 text-muted-foreground"
+          aria-label={`Edit ${member.name}`}
+        >
+          <MoreHorizontal className="h-4 w-4" />
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Edit teammate profile</DialogTitle>
+          <DialogDescription>
+            Role assignments are managed separately from profile details.
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          className="space-y-4"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const values = new FormData(form);
+            const saved = await onSave({
+              userId: member.id,
+              fullName: String(values.get('fullName')).trim(),
+              jobTitle: String(values.get('jobTitle')).trim(),
+            });
+            if (saved) form.reset();
+          }}
+        >
+          <FormField label="Full name">
+            <Input name="fullName" defaultValue={member.name} required maxLength={120} />
+          </FormField>
+          <FormField label="Job title">
+            <Input name="jobTitle" defaultValue={member.title} maxLength={120} />
+          </FormField>
+          <DialogFooter>
+            <Button type="submit">Save profile</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+type TeamViewProps = {
+  team: TeamMember[];
+  pendingMembers: { user_id: string; email: string; full_name: string | null }[];
+  canManage: boolean;
+  onUpdate: (input: { userId: string; fullName: string; jobTitle: string }) => Promise<boolean>;
+  onAssign?: (userId: string, role: 'admin' | 'manager' | 'staff') => Promise<boolean>;
+  search: string;
+};
+
+export function TeamView({
+  team,
+  pendingMembers,
+  canManage,
+  onUpdate,
+  onAssign,
+  search,
+}: TeamViewProps) {
+  // Local state for the role dropdown (shared across all pending members)
+  // Note: This means selecting a role applies to the currently focused member
+  const [pendingRole, setPendingRole] = useState<'admin' | 'manager' | 'staff'>('staff');
+
+  // Filter team members by search query (name, title, email, role)
+  const filtered = team.filter((person) =>
+    `${person.name} ${person.title} ${person.email} ${person.role}`
+      .toLowerCase()
+      .includes(search.toLowerCase()),
+  );
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="font-display text-3xl font-semibold">Team</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          The people building thoughtful products together.
+        </p>
+      </div>
+
+      {/* ========================================================================
+          PENDING WORKSPACE ACCESS SECTION
+          ======================================================================== */}
+      {pendingMembers.length > 0 && canManage && onAssign && (
+        <section className="border border-navy/20 bg-navy/20 p-5 rounded-lg">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-gold-deep mb-4">
+            Pending workspace access
+          </h2>
+          <div className="space-y-3">
+            {pendingMembers.map((person) => (
+              <div
+                key={person.user_id}
+                className="flex items-center justify-between gap-3 p-3 bg-navy/10 rounded-lg border border-navy/10"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-primary-foreground">
+                    {person.full_name || person.email}
+                  </p>
+                  <p className="mt-0.5 text-xs text-navy-soft/70">{person.email}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Select
+                    value={pendingRole}
+                    onValueChange={(value) => {
+                      if (value === 'admin' || value === 'manager' || value === 'staff') {
+                        setPendingRole(value);
+                      }
+                    }}
+                  >
+                    <SelectTrigger className="w-[150px] border-navy/30">
+                      <SelectValue placeholder="Role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="staff">Staff</SelectItem>
+                      <SelectItem value="manager">Manager</SelectItem>
+                      <SelectItem value="admin">Admin</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => void onAssign(person.user_id, pendingRole)}
+                    disabled={!pendingRole}
+                    className="bg-gold text-navy-deep hover:bg-gold-deep disabled:opacity-50"
+                  >
+                    Assign
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ========================================================================
+          TEAM MEMBER CARDS
+          ======================================================================== */}
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {filtered.map((member) => (
+          <section key={member.id} className="border border-border bg-card p-5">
+            <div className="flex items-start justify-between">
+              <div className="flex items-center gap-3">
+                <PersonAvatar
+                  name={member.name}
+                  initials={member.initials}
+                  tone={member.tone}
+                  size="lg"
+                />
+                <div>
+                  <h2 className="font-medium">{member.name}</h2>
+                  <p className="mt-1 text-xs text-muted-foreground">{member.title}</p>
+                </div>
+              </div>
+              {canManage && <TeamProfileDialog member={member} onSave={onUpdate} />}
+            </div>
+            <div className="mt-5 flex items-center justify-between border-t border-border pt-4">
+              <span className="text-xs text-muted-foreground">Workspace role</span>
+              <Badge variant="secondary" className="rounded-sm">
+                {member.role}
+              </Badge>
+            </div>
+            <div className="mt-3 flex items-center justify-between">
+              <span className="text-xs text-muted-foreground">Account status</span>
+              <span className="inline-flex items-center gap-2 text-xs">
+                <span
+                  className={`h-2 w-2 rounded-full ${member.status === 'Active' ? 'bg-status-complete' : member.status === 'Inactive' ? 'bg-muted-foreground/40' : 'bg-status-pending'}`}
+                />
+                {member.status}
+              </span>
+            </div>
+            <div className="mt-3 flex items-center justify-between">
+              <span className="text-xs text-muted-foreground">Open tasks</span>
+              <span className="text-sm font-medium tabular-nums">{member.tasks}</span>
+            </div>
+            <a
+              className="mt-4 block truncate border-t border-border pt-4 text-xs text-muted-foreground hover:text-primary"
+              href={`mailto:${member.email}`}
+            >
+              {member.email}
+            </a>
+          </section>
+        ))}
+        {!filtered.length && (
+          <EmptyState
+            title="No teammates found"
+            description="Try searching by name, role, or email."
+          />
+        )}
+      </div>
+    </div>
+  );
+}

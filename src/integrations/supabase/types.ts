@@ -152,6 +152,48 @@ export type Database = {
         }
         Relationships: []
       },
+      pending_clients: {
+        Row: {
+          approved_at: string | null
+          approved_by: string | null
+          confirmed_at: string | null
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
+          confirmed_at?: string | null
+          created_at?: string
+          email: string
+          full_name: string
+          id?: string
+          status?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_by?: string | null
+          confirmed_at?: string | null
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pending_clients_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      },
       client_meeting_requests: {
         Row: {
           created_at: string
@@ -315,6 +357,8 @@ export type Database = {
           created_at: string
           created_by: string
           id: string
+          is_admin_only: boolean
+          is_dm: boolean
           project_id: string | null
           title: string
           updated_at: string
@@ -325,6 +369,8 @@ export type Database = {
           created_at?: string
           created_by: string
           id?: string
+          is_admin_only?: boolean
+          is_dm?: boolean
           project_id?: string | null
           title?: string
           updated_at?: string
@@ -334,6 +380,8 @@ export type Database = {
           created_at?: string
           created_by?: string
           id?: string
+          is_admin_only?: boolean
+          is_dm?: boolean
           project_id?: string | null
           title?: string
           updated_at?: string
@@ -552,7 +600,9 @@ export type Database = {
           due_date: string | null
           id: string
           name: string
+          paid_amount: string
           progress: number
+          remaining_amount: string
           start_date: string | null
           status: string
           updated_at: string
@@ -604,7 +654,59 @@ export type Database = {
             referencedColumns: ["user_id"]
           },
         ]
-      }
+      },
+      project_payments: {
+        Row: {
+          amount: string
+          created_at: string
+          id: string
+          payment_date: string
+          payment_method: string
+          project_id: string
+          recorded_by: string
+          reference: string | null
+          notes: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount: string
+          created_at?: string
+          id?: string
+          payment_date?: string
+          payment_method?: string
+          project_id: string
+          recorded_by: string
+          reference?: string | null
+          notes?: string | null
+        }
+        Update: {
+          amount?: string
+          created_at?: string
+          id?: string
+          payment_date?: string
+          payment_method?: string
+          project_id?: string
+          recorded_by?: string
+          reference?: string | null
+          notes?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_payments_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_payments_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      },
       task_assignees: {
         Row: {
           assigned_by: string
