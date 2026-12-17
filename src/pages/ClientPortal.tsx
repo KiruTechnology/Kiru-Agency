@@ -1,3 +1,69 @@
+/**
+ * ClientPortal.tsx - Client Portal Page
+ * 
+ * ============================================================================
+ * OVERVIEW
+ * ============================================================================
+ * Client-facing dashboard for Kiru CRM. Accessible at /client.
+ * Clients can view their projects, submit feature requests, request meetings,
+ * and track project progress.
+ * 
+ * ============================================================================
+ * ACCESS CONTROL
+ * ============================================================================
+ * - Requires authenticated user with a clientId (linked to clients table)
+ * - Users with staff roles are redirected to /admin
+ * - Users without client link are redirected to /auth
+ * - Enforced by ClientGuard component in routing
+ * 
+ * ============================================================================
+ * MAIN SECTIONS
+ * ============================================================================
+ * 
+ * 1. PROJECT LISTING
+ *    - Displays all projects linked to the client
+ *    - Shows status, progress bar, description, target date
+ *    - Empty state if no projects linked yet
+ * 
+ * 2. FEATURE REQUEST FORM
+ *    - Allows clients to submit feature requests for active projects
+ *    - Fields: project (dropdown), title, description
+ *    - Creates record in project_requests table with type "feature_request"
+ * 
+ * 3. MEETING REQUEST FORM
+ *    - Allows clients to request meetings with the Kiru team
+ *    - Fields: project (dropdown), datetime, duration (15-120 min), optional note
+ *    - Creates record in client_meeting_requests table
+ * 
+ * 4. REQUEST HISTORY
+ *    - Lists all submitted feature requests with status
+ *    - Lists all meeting requests with date, duration, status
+ * 
+ * ============================================================================
+ * STATE MANAGEMENT
+ * ============================================================================
+ * - data: ClientPortalData (client info, projects, requests, meetings)
+ * - loading: Data fetch loading state
+ * - busy: Form submission loading state
+ * - error: Error message display
+ * - notice: Success notice display
+ * 
+ * ============================================================================
+ * DATA FLOW
+ * ============================================================================
+ * 1. Component mounts → calls refresh() → loadClientPortal(clientId, user.id)
+ * 2. Data loaded → renders projects, forms, history
+ * 3. User submits form → createClientPortalRequest or createClientMeetingRequest
+ * 4. On success → refresh data → show success notice
+ * 
+ * ============================================================================
+ * SECURITY
+ * ============================================================================
+ * - Requires client_user_id match (RLS on clients table)
+ * - Users can only see their own projects and requests
+ * - All mutations validated by Supabase RLS policies
+ */
+
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, CalendarDays, LogOut, RefreshCw, Send } from "lucide-react";
@@ -16,6 +82,11 @@ import {
   type ClientPortalData,
 } from "@/lib/workspaceData";
 
+/**
+ * Calculates the minimum allowed meeting time (1 minute from now)
+ * Used as the `min` attribute for datetime-local input
+ * Ensures clients cannot schedule meetings in the past
+ */
 function minimumLocalMeetingTime() {
   const date = new Date(Date.now() + 60_000);
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
@@ -23,13 +94,23 @@ function minimumLocalMeetingTime() {
 }
 
 const ClientPortal = () => {
+  // ========================================================================
+  // AUTH STATE
+  // ========================================================================
   const { user, clientId, signOut } = useAuth();
+
+  // ========================================================================
+  // DATA STATE
+  // ========================================================================
   const [data, setData] = useState<ClientPortalData | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
+  // ========================================================================
+  // PAGE METADATA
+  // ========================================================================
   useEffect(() => {
     setPageMetadata({
       title: "Client portal — Kiru Tech",
@@ -38,6 +119,11 @@ const ClientPortal = () => {
     });
   }, []);
 
+  // ========================================================================
+  // DATA REFRESH
+  // ========================================================================
+  // Fetches client portal data from the server
+  // Called on mount and after any mutation (form submission)
   const refresh = useCallback(async () => {
     if (!user || !clientId) return;
     setLoading(true);
@@ -51,8 +137,14 @@ const ClientPortal = () => {
     }
   }, [clientId, user]);
 
+  // Load data on mount and when user/clientId changes
   useEffect(() => { void refresh(); }, [refresh]);
 
+  // ========================================================================
+  // SUBMIT FEATURE REQUEST
+  // ========================================================================
+  // Creates a project_request of type "feature_request"
+  // Linked to the client's user ID and selected project
   const submitRequest = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!user) return;
@@ -76,6 +168,11 @@ const ClientPortal = () => {
     }
   };
 
+  // ========================================================================
+  // SUBMIT MEETING REQUEST
+  // ========================================================================
+  // Creates a client_meeting_request linked to client's user ID
+  // Includes requested datetime, duration, and optional message
   const submitMeeting = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!user) return;
@@ -101,9 +198,12 @@ const ClientPortal = () => {
   };
 
   const projects = data?.projects ?? [];
+
   return (
     <main className="min-h-screen bg-muted/40">
       <a className="skip-link" href="#client-main">Skip to client portal</a>
+
+      {/* Portal Header */}
       <header className="border-b border-border bg-background px-4 py-4 sm:px-6">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4">
           <div>
@@ -116,6 +216,7 @@ const ClientPortal = () => {
           </div>
         </div>
       </header>
+
       <div id="client-main" className="mx-auto max-w-6xl space-y-7 px-4 py-8 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -128,12 +229,15 @@ const ClientPortal = () => {
           </Button>
         </div>
 
+        {/* Error / Success Messages */}
         {error && <p role="alert" className="border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
         {notice && <p role="status" className="border border-status-complete/30 bg-status-complete/5 p-3 text-sm text-status-complete">{notice}</p>}
+
         {loading ? (
           <SkeletonLoader label="Loading your project information" size="compact" layout="cards" rows={2} />
         ) : (
           <>
+            {/* Project Cards Grid */}
             <section aria-label="Assigned projects" className="grid gap-4 md:grid-cols-2">
               {projects.map((project) => (
                 <article key={project.id} className="border border-border bg-card p-5 sm:p-6">
@@ -159,6 +263,7 @@ const ClientPortal = () => {
 
             {projects.length > 0 && (
               <div className="grid gap-5 lg:grid-cols-2">
+                {/* Feature Request Form */}
                 <section className="border border-border bg-card p-5 sm:p-6">
                   <h2 className="font-display text-lg font-semibold">Request a feature</h2>
                   <p className="mt-1 text-sm text-muted-foreground">Share an idea for one of your active projects.</p>
@@ -169,6 +274,8 @@ const ClientPortal = () => {
                     <Button type="submit" disabled={busy} className="gap-2"><Send className="h-4 w-4" />Send request</Button>
                   </form>
                 </section>
+
+                {/* Meeting Request Form */}
                 <section className="border border-border bg-card p-5 sm:p-6">
                   <h2 className="font-display text-lg font-semibold">Request a meeting</h2>
                   <p className="mt-1 text-sm text-muted-foreground">Choose a time in the future; the team will confirm it.</p>
@@ -183,12 +290,15 @@ const ClientPortal = () => {
               </div>
             )}
 
+            {/* Feature Request History */}
             <section className="border border-border bg-card">
               <div className="border-b border-border px-5 py-4"><h2 className="font-display text-lg font-semibold">Your requests</h2></div>
               {data?.requests.length ? (
                 <ul className="divide-y divide-border">{data.requests.map((request) => <li key={request.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"><div><p className="text-sm font-medium">{request.title}</p><p className="mt-1 text-xs text-muted-foreground">{projects.find((project) => project.id === request.projectId)?.name ?? "Project"} · {request.createdAt.slice(0, 10)}</p></div><span className="text-xs capitalize text-muted-foreground">{request.status.replace(/_/g, " ")}</span></li>)}</ul>
               ) : <p className="px-5 py-8 text-sm text-muted-foreground">No feature requests yet.</p>}
             </section>
+
+            {/* Meeting Request History */}
             <section className="border border-border bg-card">
               <div className="border-b border-border px-5 py-4"><h2 className="font-display text-lg font-semibold">Meeting requests</h2></div>
               {data?.meetings.length ? (

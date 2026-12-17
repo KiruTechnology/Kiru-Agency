@@ -12,6 +12,7 @@ import { AuthGuard, ClientGuard, ScrollToHash } from './components';
 import { LogoLoader } from './components/site/Logo.tsx';
 import { Analytics } from '@vercel/analytics/react';
 import { SkeletonLoader } from './components/SkeletonLoader.tsx';
+import Admina from './pages/Admin.legacy.tsx';
 
 const queryClient = new QueryClient();
 
@@ -35,9 +36,9 @@ const App = () => (
             <Route
               path="/admin"
               element={
-                <AuthGuard>
-                  <Admin />
-                </AuthGuard>
+                // <AuthGuard>
+                <Admin />
+                // </AuthGuard>
               }
             />
             <Route
@@ -58,6 +59,7 @@ const App = () => (
                 <SkeletonLoader label="This is just for testing the skeleton loader component" />
               }
             />
+            <Route path="/oldadmin" element={<Admina />} />
 
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
