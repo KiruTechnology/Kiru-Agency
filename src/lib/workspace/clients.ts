@@ -1,0 +1,29 @@
+import { supabase } from "@/integrations/supabase/client";
+import type { ClientRecord } from "@/components/admin/adminData";
+import { throwOnError } from "./shared";
+
+export async function createWorkspaceClient(
+  input: Omit<ClientRecord, "id" | "initials" | "tone" | "projects" | "linkedAccount">,
+  createdBy: string,
+) {
+  const status = input.status === "Active" ? "active" : input.status === "Onboarding" ? "lead" : "on_hold";
+  const { data, error } = await supabase.from("clients").insert({
+    name: input.name,
+    company: input.company,
+    email: input.email,
+    services: input.service.split(",").map((service) => service.trim()).filter(Boolean),
+    status,
+    created_by: createdBy,
+  }).select("*").single();
+  throwOnError(error);
+  return data;
+}
+
+export async function linkWorkspaceClientAccount(clientId: string, email: string) {
+  const { data, error } = await supabase.rpc("link_client_account", {
+    _client_id: clientId,
+    _account_email: email,
+  });
+  throwOnError(error);
+  return data;
+}
