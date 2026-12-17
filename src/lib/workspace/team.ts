@@ -34,6 +34,7 @@ export async function listProfilesWithoutRole(): Promise<{
 
   // Step 2: Fetch profiles that don't have a role assigned
   // Note: profiles table does NOT have an email column (email lives in auth.users)
+  // Email fetch from auth.users is commented out due to RLS restrictions on client
   let query = supabase
     .from("profiles")
     .select("user_id, full_name")
@@ -46,25 +47,10 @@ export async function listProfilesWithoutRole(): Promise<{
   const { data: profiles, error } = await query;
   if (error) throw error;
 
-  // Step 3: Fetch emails from auth.users for these profile user_ids
-  const profileIds = profiles.map((p) => p.user_id);
-  let emails: Record<string, string | null> = {};
-
-  if (profileIds.length > 0) {
-    const { data: authUsers } = await (supabase as any)
-      .from("auth.users")
-      .select("id, email")
-      .in("id", profileIds);
-
-    if (authUsers) {
-      emails = Object.fromEntries(authUsers.map((u: any) => [u.id, u.email]));
-    }
-  }
-
   return profiles.map((p) => ({
     user_id: p.user_id,
     full_name: p.full_name,
-    email: emails[p.user_id] ?? null,
+    email: null, // email not fetched from auth.users due to RLS restrictions
   }));
 }
 

@@ -685,6 +685,7 @@ export default function Admin() {
               team={team}
               pendingMembers={pendingMembers}
               canManage={role === 'admin'}
+              currentUserId={user?.id || ''}
               onUpdate={updateTeamProfile}
               onAssign={assignRole}
               search={search}
