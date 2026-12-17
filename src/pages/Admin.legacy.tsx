@@ -104,7 +104,17 @@ import {
   workspaceErrorMessage,
 } from '@/lib/workspaceData';
 
-type Section = 'overview' | 'clients' | 'projects' | 'team' | 'tasks' | 'calendar' | 'chat' | 'visitors' | 'reports' | 'revenue';
+type Section =
+  | 'overview'
+  | 'clients'
+  | 'projects'
+  | 'team'
+  | 'tasks'
+  | 'calendar'
+  | 'chat'
+  | 'visitors'
+  | 'reports'
+  | 'revenue';
 
 const navigation: { id: Section; label: string; icon: LucideIcon }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -287,9 +297,7 @@ function WorkspaceNavigation({
               <p className="truncate text-sm font-medium text-background">
                 {user?.email?.split('@')[0] ?? 'User'}
               </p>
-              <p className="truncate text-xs text-background/60">
-                {user?.email ?? 'No email'}
-              </p>
+              <p className="truncate text-xs text-background/60">{user?.email ?? 'No email'}</p>
             </div>
             <span className="shrink-0 text-primary-foreground/60 transition-colors">
               {userMenuOpen ? (
@@ -497,90 +505,90 @@ function TaskDialog({
         {!projects.length ? (
           <div className="p-6 text-center">
             <p className="text-sm text-muted-foreground">
-              No projects yet. Create a project first in the <strong>Projects</strong> section,
-              then assign tasks.
+              No projects yet. Create a project first in the <strong>Projects</strong> section, then
+              assign tasks.
             </p>
           </div>
         ) : (
           <form
-          className="space-y-4"
-          onSubmit={async (event) => {
-            event.preventDefault();
-            const form = event.currentTarget;
-            const data = new FormData(form);
-            const projectId = String(data.get('projectId'));
-            const project = projects.find((item) => item.id === projectId);
-            const assigneeId = String(data.get('assigneeId') ?? '');
-            const member = team.find((person) => person.id === assigneeId);
-            if (!project) return;
-            const saved = await onSave({
-              title: String(data.get('title')),
-              projectId,
-              project: project.name,
-              client: project.client,
-              assigneeId: assigneeId || undefined,
-              assignee: member?.name ?? 'Unassigned',
-              initials: member?.initials ?? '--',
-              status: 'pending',
-              priority: String(data.get('priority')) as TaskPriority,
-              dueDate: String(data.get('dueDate')),
-            });
-            if (saved) form.reset();
-          }}
-        >
-          <FormField label="Task name">
-            <Input name="title" placeholder="What needs to be done?" required />
-          </FormField>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Project">
-              <Select name="projectId" defaultValue={projects[0]?.id}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {projects.map((project) => (
-                    <SelectItem key={project.id} value={project.id}>
-                      {project.name} · {project.client}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            className="space-y-4"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              const form = event.currentTarget;
+              const data = new FormData(form);
+              const projectId = String(data.get('projectId'));
+              const project = projects.find((item) => item.id === projectId);
+              const assigneeId = String(data.get('assigneeId') ?? '');
+              const member = team.find((person) => person.id === assigneeId);
+              if (!project) return;
+              const saved = await onSave({
+                title: String(data.get('title')),
+                projectId,
+                project: project.name,
+                client: project.client,
+                assigneeId: assigneeId || undefined,
+                assignee: member?.name ?? 'Unassigned',
+                initials: member?.initials ?? '--',
+                status: 'pending',
+                priority: String(data.get('priority')) as TaskPriority,
+                dueDate: String(data.get('dueDate')),
+              });
+              if (saved) form.reset();
+            }}
+          >
+            <FormField label="Task name">
+              <Input name="title" placeholder="What needs to be done?" required />
             </FormField>
-            <FormField label="Assignee">
-              <Select name="assigneeId" defaultValue={team[0]?.id}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Choose a teammate" />
-                </SelectTrigger>
-                <SelectContent>
-                  {team.map((person) => (
-                    <SelectItem key={person.id} value={person.id}>
-                      {person.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField label="Project">
+                <Select name="projectId" defaultValue={projects[0]?.id}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {projects.map((project) => (
+                      <SelectItem key={project.id} value={project.id}>
+                        {project.name} · {project.client}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FormField>
+              <FormField label="Assignee">
+                <Select name="assigneeId" defaultValue={team[0]?.id}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose a teammate" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {team.map((person) => (
+                      <SelectItem key={person.id} value={person.id}>
+                        {person.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </FormField>
+              <FormField label="Priority">
+                <Select name="priority" defaultValue="Medium">
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="High">High</SelectItem>
+                    <SelectItem value="Medium">Medium</SelectItem>
+                    <SelectItem value="Low">Low</SelectItem>
+                  </SelectContent>
+                </Select>
+              </FormField>
+            </div>
+            <FormField label="Due date">
+              <Input name="dueDate" type="date" defaultValue={dateOffset(2)} required />
             </FormField>
-            <FormField label="Priority">
-              <Select name="priority" defaultValue="Medium">
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="High">High</SelectItem>
-                  <SelectItem value="Medium">Medium</SelectItem>
-                  <SelectItem value="Low">Low</SelectItem>
-                </SelectContent>
-              </Select>
-            </FormField>
-          </div>
-          <FormField label="Due date">
-            <Input name="dueDate" type="date" defaultValue={dateOffset(2)} required />
-          </FormField>
-          <DialogFooter>
-            <Button type="submit">Create task</Button>
-          </DialogFooter>
-        </form>
-      )}
+            <DialogFooter>
+              <Button type="submit">Create task</Button>
+            </DialogFooter>
+          </form>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -620,48 +628,48 @@ function ProjectDialog({
           </div>
         ) : (
           <form
-          className="space-y-4"
-          onSubmit={async (event) => {
-            event.preventDefault();
-            const form = event.currentTarget;
-            const values = new FormData(form);
-            const saved = await onSave({
-              clientId: String(values.get('clientId')),
-              name: String(values.get('name')).trim(),
-              description: String(values.get('description')).trim(),
-              dueDate: String(values.get('dueDate')) || null,
-            });
-            if (saved) form.reset();
-          }}
-        >
-          <FormField label="Client">
-            <Select name="clientId" defaultValue={clients[0]?.id}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {clients.map((client) => (
-                  <SelectItem key={client.id} value={client.id}>
-                    {client.company}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </FormField>
-          <FormField label="Project name">
-            <Input name="name" required maxLength={160} />
-          </FormField>
-          <FormField label="Description">
-            <Textarea name="description" rows={4} maxLength={5000} />
-          </FormField>
-          <FormField label="Target date">
-            <Input name="dueDate" type="date" />
-          </FormField>
-          <DialogFooter>
-            <Button type="submit">Create project</Button>
-          </DialogFooter>
-        </form>
-      )}
+            className="space-y-4"
+            onSubmit={async (event) => {
+              event.preventDefault();
+              const form = event.currentTarget;
+              const values = new FormData(form);
+              const saved = await onSave({
+                clientId: String(values.get('clientId')),
+                name: String(values.get('name')).trim(),
+                description: String(values.get('description')).trim(),
+                dueDate: String(values.get('dueDate')) || null,
+              });
+              if (saved) form.reset();
+            }}
+          >
+            <FormField label="Client">
+              <Select name="clientId" defaultValue={clients[0]?.id}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {clients.map((client) => (
+                    <SelectItem key={client.id} value={client.id}>
+                      {client.company}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </FormField>
+            <FormField label="Project name">
+              <Input name="name" required maxLength={160} />
+            </FormField>
+            <FormField label="Description">
+              <Textarea name="description" rows={4} maxLength={5000} />
+            </FormField>
+            <FormField label="Target date">
+              <Input name="dueDate" type="date" />
+            </FormField>
+            <DialogFooter>
+              <Button type="submit">Create project</Button>
+            </DialogFooter>
+          </form>
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -1518,10 +1526,10 @@ function TeamView({
   pendingMembers: { user_id: string; email: string; full_name: string | null }[];
   canManage: boolean;
   onUpdate: (input: { userId: string; fullName: string; jobTitle: string }) => Promise<boolean>;
-  onAssign?: (userId: string, role: "admin" | "manager" | "staff") => Promise<boolean>;
+  onAssign?: (userId: string, role: 'admin' | 'manager' | 'staff') => Promise<boolean>;
   search: string;
 }) {
-  const [pendingRole, setPendingRole] = useState<"admin" | "manager" | "staff">("staff");
+  const [pendingRole, setPendingRole] = useState<'admin' | 'manager' | 'staff'>('staff');
   const filtered = team.filter((person) =>
     `${person.name} ${person.title} ${person.email} ${person.role}`
       .toLowerCase()
@@ -1555,9 +1563,7 @@ function TeamView({
                 <div className="flex items-center gap-2">
                   <Select
                     value={pendingRole}
-                    onValueChange={(v) =>
-                      setPendingRole(v as "admin" | "manager" | "staff")
-                    }
+                    onValueChange={(v) => setPendingRole(v as 'admin' | 'manager' | 'staff')}
                     className="w-[150px] border-navy/30"
                   >
                     <SelectTrigger>
@@ -2173,9 +2179,9 @@ function AddTeamMemberDialog({
   onAssign,
 }: {
   pending: { user_id: string; email: string; full_name: string | null }[];
-  onAssign: (userId: string, role: "admin" | "manager" | "staff") => Promise<boolean>;
+  onAssign: (userId: string, role: 'admin' | 'manager' | 'staff') => Promise<boolean>;
 }) {
-  const [role, setRole] = useState<"admin" | "manager" | "staff">("staff");
+  const [role, setRole] = useState<'admin' | 'manager' | 'staff'>('staff');
   return (
     <Dialog>
       <DialogContent>
@@ -2186,9 +2192,7 @@ function AddTeamMemberDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 p-6">
-          <p className="text-sm text-muted-foreground">
-            Accounts without workspace access:
-          </p>
+          <p className="text-sm text-muted-foreground">Accounts without workspace access:</p>
           <div className="space-y-2">
             {pending.map((person) => (
               <div
@@ -2201,7 +2205,7 @@ function AddTeamMemberDialog({
                 </div>
                 <Select
                   value={role}
-                  onValueChange={(v) => setRole(v as "admin" | "manager" | "staff")}
+                  onValueChange={(v) => setRole(v as 'admin' | 'manager' | 'staff')}
                   className="w-[140px]"
                 >
                   <SelectTrigger>
@@ -2278,7 +2282,8 @@ function NotificationsDialog({
                     <div className="min-w-0 flex-1">
                       <p className="font-medium leading-none">{activity.title}</p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        {activity.date} {activity.time}{client ? ` · ${client}` : ''}
+                        {activity.date} {activity.time}
+                        {client ? ` · ${client}` : ''}
                       </p>
                     </div>
                   </div>
@@ -2286,9 +2291,7 @@ function NotificationsDialog({
               })}
             </div>
           ) : (
-            <p className="text-xs text-muted-foreground text-center py-8">
-              No recent activity.
-            </p>
+            <p className="text-xs text-muted-foreground text-center py-8">No recent activity.</p>
           )}
         </div>
         <DialogFooter className="px-6 py-3">
@@ -2313,10 +2316,10 @@ function PendingClientsView({
   const [approving, setApproving] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<string | null>(null);
 
-  const pendingConfirmation = pendingClients.filter((c) => c.status === "pending_confirmation");
-  const confirmed = pendingClients.filter((c) => c.status === "confirmed");
-  const approved = pendingClients.filter((c) => c.status === "approved");
-  const rejected = pendingClients.filter((c) => c.status === "rejected");
+  const pendingConfirmation = pendingClients.filter((c) => c.status === 'pending_confirmation');
+  const confirmed = pendingClients.filter((c) => c.status === 'confirmed');
+  const approved = pendingClients.filter((c) => c.status === 'approved');
+  const rejected = pendingClients.filter((c) => c.status === 'rejected');
 
   return (
     <div className="space-y-5">
@@ -2346,12 +2349,7 @@ function PendingClientsView({
           note="Approved and active"
           icon={CheckCircle2}
         />
-        <Metric
-          label="Rejected"
-          value={String(rejected.length)}
-          note="Access denied"
-          icon={X}
-        />
+        <Metric label="Rejected" value={String(rejected.length)} note="Access denied" icon={X} />
       </div>
 
       {pendingConfirmation.length > 0 ? (
@@ -2363,14 +2361,23 @@ function PendingClientsView({
           </div>
           <div className="divide-y divide-navy/10">
             {pendingConfirmation.map((client) => (
-              <div key={client.id} className="px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div
+                key={client.id}
+                className="px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+              >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gold/10 text-gold-deep font-semibold text-xs">
-                      {client.full_name.split(" ").map((n) => n[0]).join("").toUpperCase()}
+                      {client.full_name
+                        .split(' ')
+                        .map((n) => n[0])
+                        .join('')
+                        .toUpperCase()}
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-primary-foreground">{client.full_name}</p>
+                      <p className="text-sm font-medium text-primary-foreground">
+                        {client.full_name}
+                      </p>
                       <p className="mt-0.5 text-xs text-navy-soft/70">{client.email}</p>
                     </div>
                   </div>
@@ -2379,7 +2386,10 @@ function PendingClientsView({
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge variant="outline" className="border-gold/30 bg-gold/10 text-gold-deep text-xs">
+                  <Badge
+                    variant="outline"
+                    className="border-gold/30 bg-gold/10 text-gold-deep text-xs"
+                  >
                     Pending Confirmation
                   </Badge>
                 </div>
@@ -2387,7 +2397,8 @@ function PendingClientsView({
             ))}
           </div>
           <div className="px-5 py-4 text-center text-xs text-muted-foreground">
-            These clients have signed up but haven’t confirmed their email yet. They cannot access the portal until they confirm and an admin approves them.
+            These clients have signed up but haven’t confirmed their email yet. They cannot access
+            the portal until they confirm and an admin approves them.
           </div>
         </section>
       ) : (
@@ -2406,23 +2417,36 @@ function PendingClientsView({
           </div>
           <div className="divide-y divide-border">
             {confirmed.map((client) => (
-              <div key={client.id} className="px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div
+                key={client.id}
+                className="px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+              >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary/10 text-primary font-semibold text-xs">
-                      {client.full_name.split(" ").map((n) => n[0]).join("").toUpperCase()}
+                      {client.full_name
+                        .split(' ')
+                        .map((n) => n[0])
+                        .join('')
+                        .toUpperCase()}
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-primary-foreground">{client.full_name}</p>
+                      <p className="text-sm font-medium text-primary-foreground">
+                        {client.full_name}
+                      </p>
                       <p className="mt-0.5 text-xs text-muted-foreground">{client.email}</p>
                     </div>
                   </div>
                   <p className="mt-2 text-xs text-muted-foreground">
-                    Confirmed {new Date(client.confirmed_at || client.created_at).toLocaleDateString()}
+                    Confirmed{' '}
+                    {new Date(client.confirmed_at || client.created_at).toLocaleDateString()}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge variant="outline" className="border-primary/30 bg-primary/10 text-primary text-xs">
+                  <Badge
+                    variant="outline"
+                    className="border-primary/30 bg-primary/10 text-primary text-xs"
+                  >
                     Confirmed
                   </Badge>
                   <Button
@@ -2432,7 +2456,7 @@ function PendingClientsView({
                     disabled={approving === client.id}
                     className="bg-gold text-navy-deep hover:bg-gold-deep disabled:opacity-50"
                   >
-                    {approving === client.id ? "Approving…" : "Approve"}
+                    {approving === client.id ? 'Approving…' : 'Approve'}
                   </Button>
                   <Button
                     type="button"
@@ -2442,7 +2466,7 @@ function PendingClientsView({
                     disabled={rejecting === client.id}
                     className="text-destructive hover:bg-destructive/10 disabled:opacity-50"
                   >
-                    {rejecting === client.id ? "Rejecting…" : "Reject"}
+                    {rejecting === client.id ? 'Rejecting…' : 'Reject'}
                   </Button>
                 </div>
               </div>
@@ -2460,20 +2484,30 @@ function PendingClientsView({
           </div>
           <div className="divide-y divide-border">
             {[...approved, ...rejected]
-              .sort((a, b) => new Date(b.approved_at || b.created_at).getTime() - new Date(a.approved_at || a.created_at).getTime())
+              .sort(
+                (a, b) =>
+                  new Date(b.approved_at || b.created_at).getTime() -
+                  new Date(a.approved_at || a.created_at).getTime(),
+              )
               .map((client) => (
                 <div key={client.id} className="px-5 py-4 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-2">
                     <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-muted font-semibold text-xs">
-                      {client.full_name.split(" ").map((n) => n[0]).join("").toUpperCase()}
+                      {client.full_name
+                        .split(' ')
+                        .map((n) => n[0])
+                        .join('')
+                        .toUpperCase()}
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-primary-foreground">{client.full_name}</p>
+                      <p className="text-sm font-medium text-primary-foreground">
+                        {client.full_name}
+                      </p>
                       <p className="mt-0.5 text-xs text-muted-foreground">{client.email}</p>
                     </div>
                   </div>
                   <span
-                    className={`text-xs font-medium ${client.status === "approved" ? "text-status-complete" : "text-destructive"}`}
+                    className={`text-xs font-medium ${client.status === 'approved' ? 'text-status-complete' : 'text-destructive'}`}
                   >
                     {client.status.charAt(0).toUpperCase() + client.status.slice(1)}
                   </span>
@@ -2486,11 +2520,7 @@ function PendingClientsView({
   );
 }
 
-function VisitorsView({
-  visitors,
-}: {
-  visitors: VisitorRecord[];
-}) {
+function VisitorsView({ visitors }: { visitors: VisitorRecord[] }) {
   return (
     <div className="space-y-5">
       <div>
@@ -2509,13 +2539,13 @@ function VisitorsView({
         />
         <Metric
           label="New"
-          value={String(visitors.filter((v) => v.status === "new").length)}
+          value={String(visitors.filter((v) => v.status === 'new').length)}
           note="Not yet reviewed"
           icon={Mail}
         />
         <Metric
           label="Contacted"
-          value={String(visitors.filter((v) => v.status !== "new").length)}
+          value={String(visitors.filter((v) => v.status !== 'new').length)}
           note="Already responded"
           icon={CheckCircle2}
         />
@@ -2541,16 +2571,25 @@ function VisitorsView({
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
                         <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary font-semibold text-xs">
-                          {visitor.name.split(" ").map((n) => n[0]).join("").toUpperCase()}
+                          {visitor.name
+                            .split(' ')
+                            .map((n) => n[0])
+                            .join('')
+                            .toUpperCase()}
                         </div>
                         <div>
-                          <p className="text-sm font-medium text-primary-foreground">{visitor.name}</p>
+                          <p className="text-sm font-medium text-primary-foreground">
+                            {visitor.name}
+                          </p>
                           <p className="mt-1 text-xs text-muted-foreground">{visitor.email}</p>
                         </div>
                       </div>
                     </td>
                     <td className="px-4 py-4 text-sm text-muted-foreground">
-                      <a href={`mailto:${visitor.email}`} className="text-navy underline underline-offset-2 hover:text-gold">
+                      <a
+                        href={`mailto:${visitor.email}`}
+                        className="text-navy underline underline-offset-2 hover:text-gold"
+                      >
                         {visitor.email}
                       </a>
                     </td>
@@ -2558,15 +2597,15 @@ function VisitorsView({
                       <p className="text-primary-foreground">{visitor.description}</p>
                     </td>
                     <td className="px-4 py-4 text-sm text-muted-foreground">
-                      {visitor.slot || "No slot selected"}
+                      {visitor.slot || 'No slot selected'}
                     </td>
                     <td className="px-5 py-4 text-right">
                       <Badge
                         variant="outline"
                         className={`${
-                          visitor.status === "new"
-                            ? "border-status-pending/25 bg-status-pending/10 text-status-pending"
-                            : "border-status-complete/25 bg-status-complete/10 text-status-complete"
+                          visitor.status === 'new'
+                            ? 'border-status-pending/25 bg-status-pending/10 text-status-pending'
+                            : 'border-status-complete/25 bg-status-complete/10 text-status-complete'
                         }`}
                       >
                         {visitor.status.charAt(0).toUpperCase() + visitor.status.slice(1)}
@@ -2653,9 +2692,7 @@ function ReportsView({
     const latest = generatedReports[0];
     if (!latest) return;
     const headers = Object.keys(latest.records[0] || {}).join(',');
-    const rows = latest.records
-      .map((row: any) => Object.values(row).join(','))
-      .join('\n');
+    const rows = latest.records.map((row: any) => Object.values(row).join(',')).join('\n');
     setCsvData(`${headers}\n${rows}`);
   };
 
@@ -2691,9 +2728,7 @@ function ReportsView({
     <div className="space-y-5">
       <div>
         <h1 className="font-display text-3xl font-semibold">Reports</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Generate and export workspace reports.
-        </p>
+        <p className="mt-2 text-sm text-muted-foreground">Generate and export workspace reports.</p>
       </div>
 
       <section className="border border-border bg-card rounded-lg p-5">
@@ -2701,7 +2736,10 @@ function ReportsView({
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-2">
               <Label className="text-xs font-medium text-muted-foreground">Report Type</Label>
-              <Select value={filter.type} onValueChange={(v) => setFilter({ ...filter, type: v as ReportFilter['type'] })}>
+              <Select
+                value={filter.type}
+                onValueChange={(v) => setFilter({ ...filter, type: v as ReportFilter['type'] })}
+              >
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
@@ -2714,13 +2752,25 @@ function ReportsView({
             </div>
             <div className="space-y-2">
               <Label className="text-xs font-medium text-muted-foreground">Period</Label>
-              <Select value={filter.period} onValueChange={(v) => setFilter({ ...filter, period: v as ReportFilter['period'], startDate: null, endDate: null })}>
+              <Select
+                value={filter.period}
+                onValueChange={(v) =>
+                  setFilter({
+                    ...filter,
+                    period: v as ReportFilter['period'],
+                    startDate: null,
+                    endDate: null,
+                  })
+                }
+              >
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Select period" />
                 </SelectTrigger>
                 <SelectContent>
                   {periodOptions.map((p) => (
-                    <SelectItem key={p.value} value={p.value}>{p.label}</SelectItem>
+                    <SelectItem key={p.value} value={p.value}>
+                      {p.label}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -2729,11 +2779,19 @@ function ReportsView({
               <div className="space-y-2 grid gap-2 sm:grid-cols-2">
                 <div>
                   <Label className="text-xs font-medium text-muted-foreground">Start Date</Label>
-                  <Input type="date" value={filter.startDate ?? ''} onChange={(e) => setFilter({ ...filter, startDate: e.target.value || null })} />
+                  <Input
+                    type="date"
+                    value={filter.startDate ?? ''}
+                    onChange={(e) => setFilter({ ...filter, startDate: e.target.value || null })}
+                  />
                 </div>
                 <div>
                   <Label className="text-xs font-medium text-muted-foreground">End Date</Label>
-                  <Input type="date" value={filter.endDate ?? ''} onChange={(e) => setFilter({ ...filter, endDate: e.target.value || null })} />
+                  <Input
+                    type="date"
+                    value={filter.endDate ?? ''}
+                    onChange={(e) => setFilter({ ...filter, endDate: e.target.value || null })}
+                  />
                 </div>
               </div>
             )}
@@ -2760,15 +2818,20 @@ function ReportsView({
                 Generated Reports ({generatedReports.length})
               </h2>
               {csvData && (
-                <Button type="button" variant="outline" size="sm" onClick={() => {
-                  const blob = new Blob([csvData], { type: 'text/csv' });
-                  const url = URL.createObjectURL(blob);
-                  const a = document.createElement('a');
-                  a.href = url;
-                  a.download = 'report.csv';
-                  a.click();
-                  URL.revokeObjectURL(url);
-                }}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const blob = new Blob([csvData], { type: 'text/csv' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'report.csv';
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                >
                   Export CSV
                 </Button>
               )}
@@ -2778,13 +2841,13 @@ function ReportsView({
             <table className="w-full text-left text-sm">
               <thead className="bg-muted/40">
                 <tr>
-                  {filteredRecords.length > 0 ? (
-                    Object.keys(filteredRecords[0]).map((key) => (
-                      <th key={key} className="px-4 py-3 font-medium text-muted-foreground">
-                        {key.replace(/_/g, ' ').toUpperCase()}
-                      </th>
-                    ))
-                  ) : null}
+                  {filteredRecords.length > 0
+                    ? Object.keys(filteredRecords[0]).map((key) => (
+                        <th key={key} className="px-4 py-3 font-medium text-muted-foreground">
+                          {key.replace(/_/g, ' ').toUpperCase()}
+                        </th>
+                      ))
+                    : null}
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -2815,7 +2878,10 @@ function ReportsView({
           </div>
         </section>
       ) : (
-        <EmptyState title="No reports generated yet" description="Select a report type and period, then click Generate Report." />
+        <EmptyState
+          title="No reports generated yet"
+          description="Select a report type and period, then click Generate Report."
+        />
       )}
     </div>
   );
@@ -2852,19 +2918,25 @@ function RevenueView({
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Metric
           label="Total Budget"
-          value={new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(revenue.totalBudget)}
+          value={new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(
+            revenue.totalBudget,
+          )}
           note="Across all projects"
           icon={FolderKanban}
         />
         <Metric
           label="Total Paid"
-          value={new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(revenue.totalPaid)}
+          value={new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(
+            revenue.totalPaid,
+          )}
           note="Amount received"
           icon={CheckCircle2}
         />
         <Metric
           label="Total Remaining"
-          value={new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(revenue.totalRemaining)}
+          value={new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(
+            revenue.totalRemaining,
+          )}
           note="Outstanding invoices"
           icon={X}
         />
@@ -2892,7 +2964,9 @@ function RevenueView({
                 </div>
                 <div className="text-right">
                   <p className="text-sm font-medium text-primary-foreground">
-                    {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(item.amount)}
+                    {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(
+                      item.amount,
+                    )}
                   </p>
                 </div>
               </div>
@@ -2920,7 +2994,9 @@ function RevenueView({
                 </div>
                 <div className="text-right">
                   <p className="text-sm font-medium text-primary-foreground">
-                    {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(item.amount)}
+                    {new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(
+                      item.amount,
+                    )}
                   </p>
                 </div>
               </div>
@@ -2952,7 +3028,9 @@ function RevenueView({
                 </SelectTrigger>
                 <SelectContent>
                   {projects.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name}
+                    </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -2994,7 +3072,7 @@ function EmptyState({ title, description }: { title: string; description: string
   );
 }
 
-export default function Admin() {
+export default function Admina() {
   useEffect(() => {
     setPageMetadata({
       title: 'Command Centre — Kiru Tech',
@@ -3012,11 +3090,13 @@ export default function Admin() {
   const [projectRequests, setProjectRequests] = useState<ProjectRequestRecord[]>([]);
   const [meetingRequests, setMeetingRequests] = useState<MeetingRequestRecord[]>([]);
   const [team, setTeam] = useState<TeamMember[]>([]);
-  const [pendingMembers, setPendingMembers] = useState<{
-    user_id: string;
-    email: string;
-    full_name: string | null;
-  }[]>([]);
+  const [pendingMembers, setPendingMembers] = useState<
+    {
+      user_id: string;
+      email: string;
+      full_name: string | null;
+    }[]
+  >([]);
   const [pendingClients, setPendingClients] = useState<PendingClientRecord[]>([]);
   const [visitors, setVisitors] = useState<VisitorRecord[]>([]);
   const [tasks, setTasks] = useState<TaskRecord[]>([]);
@@ -3051,8 +3131,11 @@ export default function Admin() {
   );
   const teamUnreadCount = team.filter((t) => t.status === 'Invited').length;
   const projectsWithUpdates = projects.filter((p) => p.progress > 0 && p.progress < 100).length;
-  const pendingClientCount = pendingClients.filter((c) => c.status === 'pending_confirmation').length;
-  const totalNotifications = unreadCount + teamUnreadCount + projectsWithUpdates + pendingClientCount;
+  const pendingClientCount = pendingClients.filter(
+    (c) => c.status === 'pending_confirmation',
+  ).length;
+  const totalNotifications =
+    unreadCount + teamUnreadCount + projectsWithUpdates + pendingClientCount;
 
   const refreshWorkspace = useCallback(
     async (showLoading = true) => {
@@ -3080,18 +3163,18 @@ export default function Admin() {
         }
         try {
           const pendingClientsData = await supabase
-            .from("pending_clients")
-            .select("*")
-            .order("created_at", { ascending: false });
+            .from('pending_clients')
+            .select('*')
+            .order('created_at', { ascending: false });
           setPendingClients(pendingClientsData.data ?? []);
         } catch {
           // Pending clients list is non-fatal
         }
         try {
           const visitorsData = await supabase
-            .from("contact_inquiries")
-            .select("*")
-            .order("created_at", { ascending: false });
+            .from('contact_inquiries')
+            .select('*')
+            .order('created_at', { ascending: false });
           setVisitors(visitorsData.data ?? []);
         } catch {
           // Visitors list is non-fatal
@@ -3162,29 +3245,32 @@ export default function Admin() {
     mutate(() => updateWorkspaceProjectProgress(projectId, progress));
   const updateTeamProfile = (profile: { userId: string; fullName: string; jobTitle: string }) =>
     mutate(() => updateWorkspaceTeamProfile(profile));
-  const assignRole = (userId: string, role: "admin" | "manager" | "staff") =>
+  const assignRole = (userId: string, role: 'admin' | 'manager' | 'staff') =>
     mutate(() => assignWorkspaceRole({ userId, role }));
   const approvePendingClient = async (id: string) => {
     await mutate(async () => {
-      const { error } = await supabase.from("pending_clients").update({
-        status: "approved",
-        approved_at: new Date().toISOString(),
-        approved_by: user?.id,
-      }).eq("id", id);
+      const { error } = await supabase
+        .from('pending_clients')
+        .update({
+          status: 'approved',
+          approved_at: new Date().toISOString(),
+          approved_by: user?.id,
+        })
+        .eq('id', id);
       if (error) throw error;
       // Also create a client record linked to the pending client's email
       const { data: pending } = await supabase
-        .from("pending_clients")
-        .select("email, full_name")
-        .eq("id", id)
+        .from('pending_clients')
+        .select('email, full_name')
+        .eq('id', id)
         .single();
       if (pending) {
-        await supabase.from("clients").insert({
+        await supabase.from('clients').insert({
           name: pending.full_name,
           company: pending.full_name,
           email: pending.email,
           services: [],
-          status: "lead",
+          status: 'lead',
           created_by: user?.id,
           client_user_id: null,
         });
@@ -3193,9 +3279,12 @@ export default function Admin() {
   };
   const rejectPendingClient = async (id: string) => {
     await mutate(async () => {
-      const { error } = await supabase.from("pending_clients").update({
-        status: "rejected",
-      }).eq("id", id);
+      const { error } = await supabase
+        .from('pending_clients')
+        .update({
+          status: 'rejected',
+        })
+        .eq('id', id);
       if (error) throw error;
     });
   };
@@ -3213,15 +3302,18 @@ export default function Admin() {
       if (error) throw error;
       // Update project paid_amount and remaining_amount
       const { data: project } = await supabase
-        .from("projects")
-        .select("paid_amount, budget_amount")
-        .eq("id", input.projectId)
+        .from('projects')
+        .select('paid_amount, budget_amount')
+        .eq('id', input.projectId)
         .single();
       if (project) {
         const newPaid = Number(project.paid_amount || 0) + input.amount;
         const budget = Number(project.budget_amount || 0);
         const remaining = Math.max(budget - newPaid, 0);
-        await supabase.from("projects").update({ paid_amount: newPaid, remaining_amount: remaining }).eq("id", input.projectId);
+        await supabase
+          .from('projects')
+          .update({ paid_amount: newPaid, remaining_amount: remaining })
+          .eq('id', input.projectId);
       }
     });
   };
@@ -3316,11 +3408,7 @@ export default function Admin() {
               <p className="mt-1 truncate text-sm font-medium">Kiru Tech</p>
             </div>
             <div className="sm:hidden">
-              <Link
-                to="/"
-                title="Go Home"
-                className="flex items-center"
-              >
+              <Link to="/" title="Go Home" className="flex items-center">
                 <LogoMark variant="navy" className="h-8 w-8" />
               </Link>
             </div>
@@ -3467,9 +3555,7 @@ export default function Admin() {
               onReject={rejectPendingClient}
             />
           )}
-          {activeSection === 'visitors' && (
-            <VisitorsView visitors={visitors} />
-          )}
+          {activeSection === 'visitors' && <VisitorsView visitors={visitors} />}
           {activeSection === 'reports' && (
             <ReportsView
               filter={reportFilter}
