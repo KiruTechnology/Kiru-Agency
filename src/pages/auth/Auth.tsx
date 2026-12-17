@@ -284,7 +284,7 @@ export default function Auth() {
       const tempPassword = generateTempPassword();
 
       // Create Supabase Auth user with temporary password
-      const { error: signUpError } = await supabase.auth.signUp({
+      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
         email,
         password: tempPassword,
         options: {
@@ -294,9 +294,10 @@ export default function Auth() {
       });
       if (signUpError) throw signUpError;
 
-      // Create pending_clients record for admin tracking
+      // Create pending_clients record for admin tracking, linked to the auth user
       const { error: insertError } = await supabase.from("pending_clients").insert({
         email,
+        user_id: signUpData.user?.id ?? null,
         full_name: fullName.trim(),
         status: "pending_confirmation",
       });

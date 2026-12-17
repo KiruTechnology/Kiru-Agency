@@ -19,32 +19,34 @@ export async function listProfilesWithoutRole(): Promise<{
   email: string | null;
   full_name: string | null;
 }[]> {
-  const { data: rolesData, error: rolesError } = await supabase
-    .from("user_roles")
+  // Step 1: Fetch all user_ids that already have roles assigned
+  const { data: rolesData } = await supabase.from("user_roles").select("user_id");
+  const roleIds = (rolesData ?? []).map((r) => r.user_id).filter(Boolean);
+
+  // Step 2: Fetch all user_ids that are pending clients (client signups, not staff)
+  const { data: pendingClientsData } = await supabase
+    .from("pending_clients")
     .select("user_id");
- 
-  throwOnError(rolesError);
-console.log("Assigned Roles USERID", rolesData)
+  const pendingClientIds = (pendingClientsData ?? [])
+    .map((r) => r.user_id)
+    .filter(Boolean);
 
-  const excludedIds = Array.from(
-    new Set((rolesData ?? []).map((r) => r.user_id).filter(Boolean))
-  );
-        console.log("Should be same as the prev log", excludedIds)
+  // Combine both exclusion lists
+  const excludedIds = Array.from(new Set([...roleIds, ...pendingClientIds]));
 
+  // Step 3: Fetch profiles that don't have a role AND aren't pending clients
   let query = supabase
     .from("profiles")
     .select("user_id, full_name")
     .order("created_at", { ascending: false });
 
   if (excludedIds.length > 0) {
-            console.log("There are some already assigned roles", excludedIds)
-    const quotedList = `(${excludedIds.map((id) => `"${id}"`).join(",")})`;
-    query = query.not("user_id", "in", quotedList);
+    query = query.not("user_id", "in", excludedIds);
   }
 
   const { data: profiles, error } = await query;
-  throwOnError(error);
-        console.log("NON assigned", profiles)
+  if (error) throw error;
+
   return (profiles ?? []).map((p) => ({
     user_id: p.user_id,
     full_name: p.full_name,
