@@ -507,14 +507,14 @@ export function ChatView({
                     <p
                       className={`break-words border px-3 py-2.5 text-left text-xs leading-relaxed ${message.mine ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card'}`}
                     >
-                      {message.body}
+                      {message.text}
                     </p>
                     {/* Message Actions (shown on hover) */}
                     <MessageActions
                       message={{
                         id: message.id,
                         author_user_id: message.author_user_id || message.author,
-                        body: message.body,
+                        body: message.text,
                         edited_at: message.edited_at,
                       }}
                       conversationId={selected.id}
