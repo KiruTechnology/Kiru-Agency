@@ -35,6 +35,8 @@ import {
   createWorkspaceTask,
   generateReport,
   linkWorkspaceClientAccount,
+  markVisitorContacted,
+  markConversationRead,
   listProfilesWithoutRole,
   loadAdminWorkspace,
   loadGroupMembers,
@@ -454,6 +456,32 @@ export default function Admin() {
     });
   };
 
+  const markVisitorAsContacted = async (visitorId: string) => {
+    await mutate(async () => {
+      if (visitorId === 'all') {
+        await supabase
+          .from('contact_inquiries')
+          .update({ status: 'contacted' })
+          .eq('status', 'new');
+      } else {
+        await markVisitorContacted(visitorId);
+      }
+    });
+  };
+
+  const markConversationAsRead = async (conversationId: string) => {
+    await mutate(async () => {
+      if (conversationId === 'all') {
+        await supabase
+          .from('conversations')
+          .update({ unread: 0 })
+          .gt('unread', 0);
+      } else {
+        await markConversationRead(conversationId);
+      }
+    });
+  };
+
   const recordProjectPayment = async (input: {
     projectId: string;
     amount: number;
@@ -580,6 +608,8 @@ export default function Admin() {
                 newVisitorCount={newVisitorCount}
                 totalNotifications={totalNotifications}
                 onNavigate={selectSection}
+                onMarkVisitorContacted={markVisitorAsContacted}
+                onMarkConversationRead={markConversationAsRead}
                 onClose={() => setNotificationsOpen(false)}
               />
             )}
@@ -702,7 +732,9 @@ export default function Admin() {
               onLoadMembers={loadMembersForConversation}
             />
           )}
-          {activeSection === 'visitors' && <VisitorsView visitors={visitors} />}
+          {activeSection === 'visitors' && (
+            <VisitorsView visitors={visitors} onMarkContacted={markVisitorAsContacted} />
+          )}
           {activeSection === 'pending-clients' && (
             <PendingClientsView
               pendingClients={pendingClients}
