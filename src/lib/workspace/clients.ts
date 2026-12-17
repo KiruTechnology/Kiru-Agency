@@ -27,3 +27,14 @@ export async function linkWorkspaceClientAccount(clientId: string, email: string
   throwOnError(error);
   return data;
 }
+
+export async function markVisitorContacted(visitorId: string) {
+  const { data, error } = await supabase
+    .from("contact_inquiries")
+    .update({ status: "contacted" })
+    .eq("id", visitorId)
+    .select("id")
+    .single();
+  throwOnError(error);
+  return data;
+}
