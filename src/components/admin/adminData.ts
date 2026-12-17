@@ -104,6 +104,18 @@ export interface Conversation {
   tone: string;
   unread?: number;
   messages: ChatMessage[];
+  isDm?: boolean;
+  isAdminOnly?: boolean;
+  createdBy?: string;
+}
+
+export interface GroupMember {
+  user_id: string;
+  email: string;
+  full_name: string | null;
+  role: string;
+  is_admin: boolean;
+  added_at: string;
 }
 
 export interface PendingClientRecord {
@@ -178,7 +190,7 @@ export interface ReportData {
 
 export interface ReportFilter {
   type: "team" | "client" | "project";
-  period: "1week" | "1month" | "1quarter" | "halfyear" | "1year" | "custom";
+  period: "1week" | "1month" | "1quarter" | "halfyear" | "1year" | "custom" | "specific";
   startDate: string | null;
   endDate: string | null;
   specificPeriod: string | null;
