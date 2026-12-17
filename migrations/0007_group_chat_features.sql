@@ -15,6 +15,7 @@ ALTER TABLE public.conversations ENABLE ROW LEVEL SECURITY;
 
 -- Policy: Users see conversations they are members of
 -- Admins can see all GROUPS but NOT DMs they are not part of
+DROP POLICY IF EXISTS "conversation_select_for_members_and_admins" ON public.conversations;
 CREATE POLICY "conversation_select_for_members_and_admins"
   ON public.conversations
   FOR SELECT
@@ -32,6 +33,7 @@ CREATE POLICY "conversation_select_for_members_and_admins"
   );
 
 -- Policy: Only creators/admins can update conversation settings (is_admin_only, title)
+DROP POLICY IF EXISTS "conversation_creator_or_admin_can_update" ON public.conversations;
 CREATE POLICY "conversation_creator_or_admin_can_update"
   ON public.conversations
   FOR UPDATE
@@ -116,6 +118,7 @@ CREATE POLICY "group_creator_can_delete_members"
 
 -- Policy: Message owners can edit/delete their own messages
 -- Admins can edit any message, delete only group messages (not DMs)
+DROP POLICY IF EXISTS "message_owner_or_admin_can_edit_delete" ON public.messages;
 CREATE POLICY "message_owner_or_admin_can_edit_delete"
   ON public.messages
   FOR UPDATE
@@ -129,6 +132,7 @@ CREATE POLICY "message_owner_or_admin_can_edit_delete"
     OR public.has_role(auth.uid(), 'admin'::public.app_role)
   );
 
+DROP POLICY IF EXISTS "message_owner_or_admin_can_delete" ON public.messages;
 CREATE POLICY "message_owner_or_admin_can_delete"
   ON public.messages
   FOR DELETE
@@ -146,6 +150,7 @@ CREATE POLICY "message_owner_or_admin_can_delete"
   );
 
 -- Policy: Only send if conversation is not admin-only, OR user is admin/manager
+DROP POLICY IF EXISTS "admin_only_send_restriction" ON public.messages;
 CREATE POLICY "admin_only_send_restriction"
   ON public.messages
   FOR INSERT
