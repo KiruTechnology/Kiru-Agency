@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { setPageMetadata } from '@/lib/metadata';
+import { LogoMark } from '@/components/site/Logo';
+import { Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Bell } from 'lucide-react';
+import { Bell, Search } from 'lucide-react';
 import {
   Navigation,
   MobileNavigation,
@@ -26,6 +28,8 @@ import {
   createWorkspaceActivity,
   createWorkspaceClient,
   createWorkspaceConversation,
+  createDirectMessage,
+  createGroupConversation,
   createWorkspaceProject,
   createWorkspaceRequirement,
   createWorkspaceTask,
@@ -33,9 +37,17 @@ import {
   linkWorkspaceClientAccount,
   listProfilesWithoutRole,
   loadAdminWorkspace,
+  loadGroupMembers,
   loadProjectPayments,
   loadRevenueData,
+  loadUserConversations,
   sendWorkspaceMessage,
+  toggleAdminOnly,
+  editMessage,
+  deleteMessage,
+  addGroupMember,
+  removeGroupMember,
+  getWorkspaceUsers,
   updateClientMeetingRequest,
   updateWorkspaceProjectProgress,
   updateWorkspaceTeamProfile,
@@ -55,6 +67,7 @@ import type {
   VisitorRecord,
   RevenueSummary,
   ReportFilter,
+  GroupMember,
 } from '@/components/admin/adminData';
 
 import { Input, Button } from '@/components/ui';
@@ -119,6 +132,12 @@ export default function Admin() {
     specificPeriod: null,
   });
 
+  // ============ Chat state ============
+  const [workspaceUsers, setWorkspaceUsers] = useState<
+    { user_id: string; email: string; full_name: string | null; role: string }[]
+  >([]);
+  const [selectedGroupMembers, setSelectedGroupMembers] = useState<GroupMember[]>([]);
+
   // ============ Loading state ============
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -155,8 +174,18 @@ export default function Admin() {
   const pendingClientCount = pendingClients.filter(
     (c) => c.status === 'pending_confirmation',
   ).length;
+  const newVisitorCount = visitors.filter((v) => v.status === 'new').length;
   const totalNotifications =
-    unreadCount + teamUnreadCount + projectsWithUpdates + pendingClientCount;
+    unreadCount + teamUnreadCount + projectsWithUpdates + pendingClientCount + newVisitorCount;
+
+  const navNotificationCounts: Record<string, number> = {
+    chat: unreadCount,
+    clients: pendingClientCount,
+    'pending-clients': pendingClientCount,
+    team: teamUnreadCount,
+    projects: projectsWithUpdates,
+    visitors: newVisitorCount,
+  };
 
   // ============ Data loading ============
   const refreshWorkspace = useCallback(
@@ -208,6 +237,13 @@ export default function Admin() {
         try {
           const revenue = await loadRevenueData(user.id, role || 'staff');
           setRevenueData(revenue);
+        } catch {
+          // Non-fatal
+        }
+
+        try {
+          const users = await getWorkspaceUsers();
+          setWorkspaceUsers(users);
         } catch {
           // Non-fatal
         }
@@ -315,6 +351,62 @@ export default function Admin() {
     return id;
   };
 
+  // ============ Group Chat Mutations ============
+
+  const createGroup = async (title: string, memberIds: string[]) => {
+    if (!user) throw new Error('Sign in to create a group.');
+    const id = await createGroupConversation({ title, memberIds, createdBy: user.id });
+    await refreshWorkspace(false);
+    toast.success('Group created.');
+    return id;
+  };
+
+  const createDm = async (otherUserId: string) => {
+    if (!user) throw new Error('Sign in to create a direct message.');
+    const id = await createDirectMessage({ otherUserId, createdBy: user.id });
+    await refreshWorkspace(false);
+    return id;
+  };
+
+  const handleEditMessage = async (messageId: string, newBody: string) => {
+    if (!user) throw new Error('Sign in to edit messages.');
+    await editMessage({ messageId, newBody, userId: user.id });
+    await refreshWorkspace(false);
+  };
+
+  const handleDeleteMessage = async (messageId: string) => {
+    if (!user) throw new Error('Sign in to delete messages.');
+    await deleteMessage({ messageId, userId: user.id });
+    await refreshWorkspace(false);
+  };
+
+  const handleToggleAdminOnly = async (conversationId: string, enabled: boolean) => {
+    if (!user) throw new Error('Sign in to change settings.');
+    await toggleAdminOnly({ conversationId, enabled, userId: user.id });
+    await refreshWorkspace(false);
+  };
+
+  const handleAddMember = async (conversationId: string, userId: string) => {
+    if (!user) throw new Error('Sign in to add members.');
+    await addGroupMember({ conversationId, userId, addedBy: user.id });
+    await refreshWorkspace(false);
+  };
+
+  const handleRemoveMember = async (conversationId: string, userId: string) => {
+    if (!user) throw new Error('Sign in to remove members.');
+    await removeGroupMember({ conversationId, userId, removedBy: user.id });
+    await refreshWorkspace(false);
+  };
+
+  const loadMembersForConversation = async (conversationId: string) => {
+    try {
+      const members = await loadGroupMembers(conversationId);
+      setSelectedGroupMembers(members);
+    } catch {
+      // Non-fatal
+    }
+  };
+
   const approvePendingClient = async (id: string) => {
     await mutate(async () => {
       const { error } = await supabase
@@ -414,12 +506,11 @@ export default function Admin() {
           activeSection={activeSection}
           onSelect={selectSection}
           unreadCount={unreadCount}
+          notificationCounts={navNotificationCounts}
           user={user}
           userMenuOpen={userMenuOpen}
           setUserMenuOpen={setUserMenuOpen}
           signOut={signOut}
-          search={search}
-          setSearch={setSearch}
         />
       </aside>
 
@@ -431,12 +522,11 @@ export default function Admin() {
               activeSection={activeSection}
               onSelect={selectSection}
               unreadCount={unreadCount}
+              notificationCounts={navNotificationCounts}
               user={user}
               userMenuOpen={userMenuOpen}
               setUserMenuOpen={setUserMenuOpen}
               signOut={signOut}
-              search={search}
-              setSearch={setSearch}
             />
             <div className="hidden min-w-0 sm:block">
               <p className="truncate text-xs text-muted-foreground">
@@ -445,9 +535,15 @@ export default function Admin() {
               </p>
               <p className="mt-1 truncate text-sm font-medium">Kiru Tech</p>
             </div>
+            <div className="sm:hidden">
+              <Link to="/" title="Go Home" className="flex items-center">
+                <LogoMark variant="navy" className="h-8 w-8" />
+              </Link>
+            </div>
           </div>
           <div className="flex min-w-0 items-center justify-end gap-2 sm:gap-3">
             <div className="relative hidden w-48 md:block xl:w-64">
+              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
@@ -465,25 +561,46 @@ export default function Admin() {
               onClick={() => setNotificationsOpen(true)}
             >
               <Bell className="h-4 w-4" />
-              {unreadCount > 0 && (
-                <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-gold" />
+              {totalNotifications > 0 && (
+                <span className="absolute right-2 top-2 h-5 min-w-5 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-semibold text-navy">
+                  {totalNotifications > 9 ? '9+' : totalNotifications}
+                </span>
               )}
             </Button>
             {notificationsOpen && (
               <NotificationsDialog
                 activities={activities}
                 clients={clients}
+                unreadCount={unreadCount}
+                teamUnreadCount={teamUnreadCount}
+                projectsWithUpdates={projectsWithUpdates}
+                pendingClientCount={pendingClientCount}
+                newVisitorCount={newVisitorCount}
+                totalNotifications={totalNotifications}
+                onNavigate={selectSection}
                 onClose={() => setNotificationsOpen(false)}
               />
             )}
-            <Button asChild type="button" variant="outline" size="sm">
-              <a href="/account">Account</a>
-            </Button>
           </div>
         </header>
 
         {/* Main content */}
         <main id="admin-main" tabIndex={-1} className="mx-auto max-w-[1440px] p-4 sm:p-6 lg:p-8">
+          <div className="mb-4 flex gap-2 md:hidden">
+            <div className="relative min-w-0 flex-1">
+              <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Search this view"
+                aria-label="Search this view"
+                className="h-9 pl-9 text-xs"
+              />
+            </div>
+            <Button asChild type="button" variant="outline" size="sm" className="shrink-0">
+              <Link to="/">Site</Link>
+            </Button>
+          </div>
           {loadError && (
             <div
               role="alert"
@@ -569,6 +686,18 @@ export default function Admin() {
               onCreateConversation={addConversation}
               canCreate={canManage}
               search={search}
+              userId={user?.id || ''}
+              userRole={role || 'staff'}
+              workspaceUsers={workspaceUsers}
+              selectedGroupMembers={selectedGroupMembers}
+              onCreateGroup={createGroup}
+              onCreateDm={createDm}
+              onEditMessage={handleEditMessage}
+              onDeleteMessage={handleDeleteMessage}
+              onToggleAdminOnly={handleToggleAdminOnly}
+              onAddMember={handleAddMember}
+              onRemoveMember={handleRemoveMember}
+              onLoadMembers={loadMembersForConversation}
             />
           )}
           {activeSection === 'visitors' && <VisitorsView visitors={visitors} />}
@@ -595,6 +724,7 @@ export default function Admin() {
               revenue={revenueData}
               projects={projects}
               canManage={canManage}
+              userId={user?.id || ''}
               onRecordPayment={recordProjectPayment}
             />
           )}
