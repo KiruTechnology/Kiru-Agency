@@ -5,7 +5,7 @@
  * OVERVIEW
  * ============================================================================
  * Desktop sidebar navigation and mobile sheet navigation for the Kiru Admin workspace.
- * Contains the main section links and the bottom user menu (Account, Logout, Public Site).
+ * Contains the main section links and the bottom user menu (Account, Public Site, Logout).
  *
  * ============================================================================
  * COMPONENTS
@@ -30,8 +30,8 @@
  * - Clicking the user section toggles userMenuOpen state
  * - When open, shows dropdown with:
  *   * Account → links to /account
- *   * Logout → calls signOut() from Supabase Auth
  *   * Public Site → links to /
+ *   * Logout → calls signOut() from Supabase Auth
  * - Chevron rotates up/down based on open state
  *
  * ============================================================================
@@ -40,7 +40,7 @@
  * - Background: bg-navy/30 (dark navy with transparency)
  * - Active item: bg-primary-foreground/10 with gold left border
  * - Hover: hover:bg-primary-foreground/5 or hover:bg-navy/50
- * - User menu dropdown: bg-card with border-navy/30 and shadow-gold
+ * - User menu dropdown: opens above the user row with a dark navy background
  * - Icons: text-gold-deep for active/hover states
  *
  * PROPS:
@@ -55,163 +55,227 @@
  * - setSearch: Callback to update search
  */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { LogoMark } from '@/components/site/Logo';
 import {
-  ArrowRight,
-  Bell,
+  BarChart3,
+  Building2,
+  CalendarDays,
   ChevronDown,
   ChevronUp,
+  FileText,
+  FolderKanban,
   LayoutDashboard,
+  ListTodo,
   LogOut,
   Menu,
   MessageCircle,
+  TrendingUp,
   User,
+  UserPlus,
   Users,
   Home,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Badge } from '@/components/ui/badge';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { ADMIN_NAVIGATION } from '@/pages/admin/types';
 
-// ============================================================================
-// ICON MAP
-// ============================================================================
-// Maps navigation item icon names to actual Lucide React icon components
-// Some icons (FileText, BarChart3, TrendingUp) are not imported here to avoid
-// unused import warnings; they render as placeholders
-const ICON_MAP: Record<string, any> = {
+const ICON_MAP: Record<string, LucideIcon> = {
   LayoutDashboard,
-  Building2: Users, // Fallback - Building2 imported in Admin.tsx
-  FolderKanban: Users, // Fallback
+  Building2,
+  FolderKanban,
   Users,
-  ListTodo: Users, // Fallback
-  CalendarDays: Users, // Fallback
+  ListTodo,
+  CalendarDays,
   MessageCircle,
-  FileText: () => null,
-  BarChart3: () => null,
-  TrendingUp: () => null,
+  FileText,
+  BarChart3,
+  TrendingUp,
+  UserPlus,
 };
 
 type NavigationProps = {
   activeSection: string;
   onSelect: (section: string) => void;
   unreadCount: number;
+  notificationCounts?: Record<string, number>;
   user: { email?: string | null } | undefined;
   userMenuOpen: boolean;
   setUserMenuOpen: (open: boolean) => void;
   signOut: () => void;
-  search: string;
-  setSearch: (val: string) => void;
 };
 
 export function Navigation({
   activeSection,
   onSelect,
   unreadCount,
+  notificationCounts = {},
   user,
   userMenuOpen,
   setUserMenuOpen,
   signOut,
-  search,
-  setSearch,
 }: NavigationProps) {
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+
+  // Keep a parent dropdown open when one of its children is the active section
+  const parentForSection = (section: string) => {
+    for (const item of ADMIN_NAVIGATION) {
+      if (item.children && item.children.some((c) => c.id === section)) return item.id;
+    }
+    return null;
+  };
+
+  // Sync open dropdown when a child section becomes active
+  useEffect(() => {
+    const parent = parentForSection(activeSection);
+    if (parent) setOpenDropdown(parent);
+  }, [activeSection]);
+
+  const getCount = (id: string) => notificationCounts[id] ?? 0;
   return (
-    <div className="flex h-full flex-col">
-      {/* Header: Kiru Logo + Workspace Title */}
-      <div className="flex items-center gap-3 px-5 py-6">
-        <LogoMark variant="light" className="h-10 w-10 shrink-0" />
-        <div className="min-w-0">
-          <p className="font-display text-lg font-semibold leading-none text-primary-foreground">
-            Kiru<span className="text-gold">.</span>tech
-          </p>
-          <p className="mt-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-primary-foreground/50">
-            Workspace
-          </p>
-        </div>
-      </div>
-      <div className="mx-5 mb-5 border-t border-primary-foreground/10" />
-
-      {/* Navigation Links */}
-      <nav aria-label="Admin navigation" className="space-y-1 px-3">
-        {ADMIN_NAVIGATION.map((item) => {
-          const Icon = ICON_MAP[item.icon] || LayoutDashboard;
-          const isActive = activeSection === item.id;
-          return (
-            <Button
-              key={item.id}
-              type="button"
-              variant="ghost"
-              onClick={() => onSelect(item.id)}
-              aria-current={isActive ? 'page' : undefined}
-              className={`relative h-11 w-full justify-start gap-3 px-3 text-sm ${isActive ? 'bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground' : 'text-primary-foreground/65 hover:bg-primary-foreground/5 hover:text-primary-foreground'}`}
-            >
-              {isActive && <span className="absolute inset-y-2 left-0 w-0.5 bg-gold" />}
-              <Icon className="h-[18px] w-[18px]" />
-              <span>{item.label}</span>
-              {/* Unread message badge on Chat section */}
-              {item.id === 'chat' && unreadCount > 0 && (
-                <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-semibold text-navy">
-                  {unreadCount}
-                </span>
-              )}
-            </Button>
-          );
-        })}
-      </nav>
-
-      {/* Bottom User Menu Section */}
-      <div className="mt-auto px-4 pb-6 border-t border-navy/20 bg-navy/30">
-        <Button
-          type="button"
-          variant="ghost"
-          className="w-full flex items-center gap-3 px-3 py-3 text-left rounded-lg hover:bg-navy/50 transition-colors border-transparent focus-visible:border-gold"
-          onClick={() => setUserMenuOpen((prev) => !prev)}
-          aria-label="Open user menu"
-        >
-          <div className="flex items-center gap-2">
-            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gold/10 text-gold-deep font-semibold">
-              <User className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-primary-foreground truncate">
-                {user?.email?.split('@')[0] ?? 'User'}
-              </p>
-              <p className="text-[10px] text-navy-soft/70 truncate">{user?.email ?? 'No email'}</p>
-            </div>
+    <div className="flex h-full flex-col overflow-hidden">
+      {/* Header: Kiru Logo + Workspace Title (fixed at top) */}
+      <div className="shrink-0">
+        <div className="flex items-center gap-3 px-5 py-6">
+          <LogoMark variant="light" className="h-10 w-10 shrink-0" />
+          <div className="min-w-0">
+            <p className="font-display text-lg font-semibold leading-none text-primary-foreground">
+              Kiru<span className="text-gold">.</span>tech
+            </p>
+            <p className="mt-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-primary-foreground/50">
+              Workspace
+            </p>
           </div>
-          <span className="ml-auto text-gold-deep transition-colors">
-            {userMenuOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-          </span>
-        </Button>
+        </div>
+        <div className="mx-5 mb-1 border-t border-primary-foreground/10" />
+      </div>
+
+      {/* Scrollable Navigation Links (scrollable middle) */}
+      <div className="flex-1 overflow-y-auto overflow-x-hidden">
+        <nav aria-label="Admin navigation" className="space-y-1 px-3">
+          {ADMIN_NAVIGATION.map((item) => {
+            const Icon = ICON_MAP[item.icon] || LayoutDashboard;
+            const isActive = activeSection === item.id;
+            const count = getCount(item.id);
+            const isDropdownOpen = openDropdown === item.id;
+            // A parent is "active" when itself or any of its children is the active section
+            const isParentActive = isActive || isDropdownOpen;
+
+            // Items with children render as a dropdown parent
+            if (item.children) {
+              return (
+                <div key={item.id} className="relative">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setOpenDropdown(isDropdownOpen ? null : item.id)}
+                    aria-expanded={isDropdownOpen}
+                    aria-label={item.label}
+                    className={`relative h-11 w-full justify-start gap-2 px-3 text-sm ${isParentActive ? 'bg-primary-foreground/10 text-primary-foreground' : 'text-primary-foreground/65 hover:bg-primary-foreground/5 hover:text-primary-foreground'}`}
+                  >
+                    {isParentActive && <span className="absolute inset-y-2 left-0 w-0.5 bg-gold" />}
+                    <Icon className="h-[18px] w-[18px]" />
+                    <span>{item.label}</span>
+                    {count > 0 && (
+                      <Badge variant="outline" className="ml-auto h-6 min-w-[6px] px-1.5 text-[10px]">
+                        {count > 9 ? '9+' : count}
+                      </Badge>
+                    )}
+                    <ChevronDown
+                      className={`ml-auto h-4 w-4 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`}
+                    />
+                  </Button>
+                  {isDropdownOpen && (
+                    <div className="ml-8 space-y-0.5 border-l-2 border-gold/20 pl-2 py-1">
+                      {item.children.map((child) => {
+                        const childActive = activeSection === child.id;
+                        const childCount = getCount(child.id);
+                        return (
+                          <Button
+                            key={child.id}
+                            type="button"
+                            variant="ghost"
+                            onClick={() => {
+                              onSelect(child.id);
+                              // Dropdown stays open; useEffect keeps it synced to activeSection
+                            }}
+                            aria-current={childActive ? 'page' : undefined}
+                            className={`h-9 w-full justify-start gap-2 px-3 text-xs ${childActive ? 'bg-primary-foreground/10 text-primary-foreground' : 'text-primary-foreground/65 hover:bg-primary-foreground/5 hover:text-primary-foreground'}`}
+                          >
+                            <span>{child.label}</span>
+                            {childCount > 0 && (
+                              <Badge variant="outline" className="ml-auto h-5 min-w-[5px] px-1 text-[9px]">
+                                {childCount > 9 ? '9+' : childCount}
+                              </Badge>
+                            )}
+                          </Button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            }
+
+            return (
+              <Button
+                key={item.id}
+                type="button"
+                variant="ghost"
+                onClick={() => onSelect(item.id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`relative h-11 w-full justify-start gap-2 px-3 text-sm ${isActive ? 'bg-primary-foreground/10 text-primary-foreground hover:bg-primary-foreground/15 hover:text-primary-foreground' : 'text-primary-foreground/65 hover:bg-primary-foreground/5 hover:text-primary-foreground'}`}
+              >
+                {isActive && <span className="absolute inset-y-2 left-0 w-0.5 bg-gold" />}
+                <Icon className="h-[18px] w-[18px]" />
+                <span>{item.label}</span>
+                {count > 0 && (
+                  <Badge variant="outline" className="ml-auto h-6 min-w-[6px] px-1.5 text-[10px]">
+                    {count > 9 ? '9+' : count}
+                  </Badge>
+                )}
+              </Button>
+            );
+          })}
+        </nav>
+      </div>
+
+      {/* Bottom User Menu Section (fixed at bottom) */}
+      <div className="shrink-0 relative border-t border-primary-foreground/10 bg-navy-deep/30 px-3 pb-4 pt-3">
         {userMenuOpen && (
-          <div className="mt-3 space-y-1 rounded-lg border border-navy/30 bg-card shadow-gold">
+          <div className="absolute bottom-full left-3 right-3 mb-2 space-y-0.5 rounded-lg border border-primary-foreground/10 bg-navy-deep p-1.5 shadow-elegant">
             <Button
               type="button"
               variant="ghost"
-              className="w-full flex items-center gap-3 px-4 py-2.5 text-left text-sm text-primary-foreground hover:bg-gold/10 hover:text-gold-deep transition-colors"
+              className="h-10 w-full justify-start gap-3 rounded-md px-3 text-sm text-background/80 hover:bg-primary-foreground/5 hover:text-background"
               asChild
               onClick={() => setUserMenuOpen(false)}
             >
               <Link to="/account">
-                <User className="h-4 w-4 shrink-0 text-gold-deep" />
+                <User className="h-4 w-4 shrink-0 text-gold" />
                 Account
               </Link>
             </Button>
             <Button
               type="button"
               variant="ghost"
-              className="w-full flex items-center gap-3 px-4 py-2.5 text-left text-sm text-primary-foreground hover:bg-destructive/10 hover:text-destructive transition-colors"
+              className="h-10 w-full justify-start gap-3 rounded-md px-3 text-sm text-background/80 hover:bg-primary-foreground/5 hover:text-background"
+              asChild
+              onClick={() => setUserMenuOpen(false)}
+            >
+              <Link to="/">
+                <Home className="h-4 w-4 shrink-0 text-gold" />
+                Public Site
+              </Link>
+            </Button>
+            <div className="my-1 border-t border-primary-foreground/10" />
+            <Button
+              type="button"
+              variant="ghost"
+              className="h-10 w-full justify-start gap-3 rounded-md px-3 text-sm text-background/80 hover:bg-destructive/10 hover:text-destructive"
               onClick={() => {
                 setUserMenuOpen(false);
                 void signOut();
@@ -220,20 +284,33 @@ export function Navigation({
               <LogOut className="h-4 w-4 shrink-0 text-destructive" />
               Logout
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              className="w-full flex items-center gap-3 px-4 py-2.5 text-left text-sm text-primary-foreground hover:bg-gold/10 hover:text-gold-deep transition-colors"
-              asChild
-              onClick={() => setUserMenuOpen(false)}
-            >
-              <Link to="/">
-                <Home className="h-4 w-4 shrink-0 text-gold-deep" />
-                Public Site
-              </Link>
-            </Button>
           </div>
         )}
+        <Button
+          type="button"
+          variant="ghost"
+          className="h-auto w-full justify-start gap-3 rounded-lg px-2 py-2.5 text-left text-background hover:bg-primary-foreground/5 hover:text-background"
+          onClick={() => setUserMenuOpen(!userMenuOpen)}
+          aria-label="Open user menu"
+          aria-expanded={userMenuOpen}
+        >
+          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-gold/25 bg-gold/10 text-gold">
+            <User className="h-4 w-4" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium text-background">
+              {user?.email?.split('@')[0] ?? 'User'}
+            </p>
+            <p className="truncate text-xs text-background/60">{user?.email ?? 'No email'}</p>
+          </div>
+          <span className="shrink-0 text-primary-foreground/60 transition-colors">
+            {userMenuOpen ? (
+              <ChevronUp className="h-4 w-4" />
+            ) : (
+              <ChevronDown className="h-4 w-4" />
+            )}
+          </span>
+        </Button>
       </div>
     </div>
   );
@@ -247,8 +324,6 @@ export function MobileNavigation({
   userMenuOpen,
   setUserMenuOpen,
   signOut,
-  search,
-  setSearch,
 }: NavigationProps) {
   return (
     <Sheet>
@@ -278,8 +353,6 @@ export function MobileNavigation({
           userMenuOpen={userMenuOpen}
           setUserMenuOpen={setUserMenuOpen}
           signOut={signOut}
-          search={search}
-          setSearch={setSearch}
         />
       </SheetContent>
     </Sheet>
