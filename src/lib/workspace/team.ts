@@ -33,3 +33,36 @@ export async function listProfilesWithoutRole(): Promise<{
     email: null,
   }));
 }
+    
+export async function updateWorkspaceTeamProfile(input: {
+  userId: string;
+  fullName?: string | null;
+  jobTitle?: string | null;
+}) {
+  const updates: Record<string, string | null> = {};
+
+  if (input.fullName !== undefined) {
+    updates.full_name = input.fullName;
+  }
+  if (input.jobTitle !== undefined) {
+    updates.job_title = input.jobTitle;
+  }
+
+  const { data, error } = await supabase
+    .from("profiles")
+    .update(updates)
+    .eq("user_id", input.userId)
+    .select("user_id, full_name, job_title")
+    .maybeSingle();
+
+  throwOnError(error);
+
+  if (!data) {
+    throw new Error(
+      "No profile was updated. Check that the user exists and your account has permission to edit this profile."
+    );
+  }
+
+  return data;
+}
+
