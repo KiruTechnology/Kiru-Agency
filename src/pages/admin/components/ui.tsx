@@ -288,56 +288,197 @@ export function ActivityRow({ activity }: { activity: any }) {
 export function NotificationsDialog({
   activities,
   clients,
+  unreadCount,
+  teamUnreadCount,
+  projectsWithUpdates,
+  pendingClientCount,
+  newVisitorCount,
+  totalNotifications,
+  onNavigate,
   onClose,
 }: {
   activities: any[];
   clients: any[];
+  unreadCount: number;
+  teamUnreadCount: number;
+  projectsWithUpdates: number;
+  pendingClientCount: number;
+  newVisitorCount: number;
+  totalNotifications: number;
+  onNavigate: (section: string) => void;
   onClose: () => void;
 }) {
   const recent = activities
     .slice()
     .sort((a, b) => b.date.localeCompare(a.date) || b.time.localeCompare(a.time))
-    .slice(0, 8);
+    .slice(0, 6);
+
   return (
     <Dialog open={true} onOpenChange={onClose}>
-      <DialogContent className="w-[420px] p-0">
+      <DialogContent className="w-[440px] p-0">
         <DialogHeader className="px-6 py-4">
           <DialogTitle className="text-sm">Notifications</DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            Recent workspace activity
+            {totalNotifications} item{totalNotifications !== 1 ? 's' : ''} requiring attention
           </DialogDescription>
         </DialogHeader>
-        <div className="px-6 py-4 max-h-[60vh] overflow-y-auto">
-          {recent.length ? (
-            <div className="space-y-3">
-              {recent.map((activity) => {
-                const client = activity.clientId
-                  ? clients.find((c) => c.id === activity.clientId)
-                  : undefined;
-                return (
-                  <div key={activity.id} className="flex gap-3 text-sm">
-                    <div className="grid h-8 w-8 place-items-center rounded-full bg-muted text-xs font-semibold">
-                      {activity.kind === 'Deadline'
-                        ? '!'
-                        : activity.kind === 'Focus time'
-                          ? 'F'
-                          : activity.kind === 'Review'
-                            ? 'R'
-                            : 'M'}
+        <div className="px-6 py-3 border-b border-border max-h-[60vh] overflow-y-auto">
+          {/* Actionable notification items */}
+          <div className="space-y-2">
+            {pendingClientCount > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start gap-2 text-left"
+                onClick={() => {
+                  onClose();
+                  onNavigate('pending-clients');
+                }}
+              >
+                <span className="flex-1">
+                  <p className="text-sm font-medium text-primary-foreground">
+                    Pending Clients
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Awaiting admin approval
+                  </p>
+                </span>
+                <Badge variant="outline" className="text-[10px]">
+                  {pendingClientCount > 9 ? '9+' : pendingClientCount}
+                </Badge>
+              </Button>
+            )}
+            {unreadCount > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start gap-2 text-left"
+                onClick={() => {
+                  onClose();
+                  onNavigate('chat');
+                }}
+              >
+                <span className="flex-1">
+                  <p className="text-sm font-medium text-primary-foreground">New Messages</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">Team chat</p>
+                </span>
+                <Badge variant="outline" className="text-[10px]">
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </Badge>
+              </Button>
+            )}
+            {teamUnreadCount > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start gap-2 text-left"
+                onClick={() => {
+                  onClose();
+                  onNavigate('team');
+                }}
+              >
+                <span className="flex-1">
+                  <p className="text-sm font-medium text-primary-foreground">Pending Staff</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    Awaiting workspace role assignment
+                  </p>
+                </span>
+                <Badge variant="outline" className="text-[10px]">
+                  {teamUnreadCount > 9 ? '9+' : teamUnreadCount}
+                </Badge>
+              </Button>
+            )}
+            {projectsWithUpdates > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start gap-2 text-left"
+                onClick={() => {
+                  onClose();
+                  onNavigate('projects');
+                }}
+              >
+                <span className="flex-1">
+                  <p className="text-sm font-medium text-primary-foreground">
+                    Projects with Updates
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">In progress</p>
+                </span>
+                <Badge variant="outline" className="text-[10px]">
+                  {projectsWithUpdates > 9 ? '9+' : projectsWithUpdates}
+                </Badge>
+              </Button>
+            )}
+            {newVisitorCount > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start gap-2 text-left"
+                onClick={() => {
+                  onClose();
+                  onNavigate('visitors');
+                }}
+              >
+                <span className="flex-1">
+                  <p className="text-sm font-medium text-primary-foreground">
+                    New Visitor Requests
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">Contact form submissions</p>
+                </span>
+                <Badge variant="outline" className="text-[10px]">
+                  {newVisitorCount > 9 ? '9+' : newVisitorCount}
+                </Badge>
+              </Button>
+            )}
+          </div>
+
+          {/* Recent activity */}
+          {recent.length > 0 && (
+            <div className="mt-4 pt-2 border-t border-border">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-2">
+                Recent Activity
+              </p>
+              <div className="space-y-2">
+                {recent.map((activity) => {
+                  const client = activity.clientId
+                    ? clients.find((c) => c.id === activity.clientId)
+                    : undefined;
+                  return (
+                    <div key={activity.id} className="flex gap-2 text-sm">
+                      <div className="grid h-7 w-7 place-items-center rounded-full bg-muted text-xs font-semibold shrink-0">
+                        {activity.kind === 'Deadline'
+                          ? '!'
+                          : activity.kind === 'Focus time'
+                            ? 'F'
+                            : activity.kind === 'Review'
+                              ? 'R'
+                              : 'M'}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-medium leading-none truncate">
+                          {activity.title}
+                        </p>
+                        <p className="mt-0.5 text-[10px] text-muted-foreground truncate">
+                          {activity.date} {activity.time}
+                          {client ? ` · ${client}` : ''}
+                        </p>
+                      </div>
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="font-medium leading-none">{activity.title}</p>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {activity.date} {activity.time}
-                        {client ? ` · ${client}` : ''}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
-          ) : (
-            <p className="text-xs text-muted-foreground text-center py-8">No recent activity.</p>
+          )}
+
+          {(pendingClientCount === 0 && unreadCount === 0 && teamUnreadCount === 0 && projectsWithUpdates === 0 && newVisitorCount === 0 && recent.length === 0) && (
+            <p className="text-xs text-muted-foreground text-center py-8">
+              No new notifications.
+            </p>
           )}
         </div>
         <DialogFooter className="px-6 py-3">
