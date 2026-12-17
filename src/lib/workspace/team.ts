@@ -25,6 +25,7 @@ export async function assignWorkspaceRole(input: {
 
 export async function listProfilesWithoutRole(): Promise<{
   user_id: string;
+  email: string | null;
   full_name: string | null;
 }[]> {
   // Step 1: Fetch all user_ids that already have roles assigned
@@ -32,6 +33,7 @@ export async function listProfilesWithoutRole(): Promise<{
   const excludedIds = (rolesData ?? []).map((r) => r.user_id);
 
   // Step 2: Fetch profiles that don't have a role assigned
+  // Note: profiles table does NOT have an email column (email lives in auth.users)
   let query = supabase
     .from("profiles")
     .select("user_id, full_name")
@@ -41,9 +43,29 @@ export async function listProfilesWithoutRole(): Promise<{
     query = query.not("user_id", "in", excludedIds);
   }
 
-  const { data, error } = await query;
+  const { data: profiles, error } = await query;
   if (error) throw error;
-  return data ?? [];
+
+  // Step 3: Fetch emails from auth.users for these profile user_ids
+  const profileIds = profiles.map((p) => p.user_id);
+  let emails: Record<string, string | null> = {};
+
+  if (profileIds.length > 0) {
+    const { data: authUsers } = await (supabase as any)
+      .from("auth.users")
+      .select("id, email")
+      .in("id", profileIds);
+
+    if (authUsers) {
+      emails = Object.fromEntries(authUsers.map((u: any) => [u.id, u.email]));
+    }
+  }
+
+  return profiles.map((p) => ({
+    user_id: p.user_id,
+    full_name: p.full_name,
+    email: emails[p.user_id] ?? null,
+  }));
 }
 
 export async function getWorkspaceUsers(): Promise<{

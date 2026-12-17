@@ -139,7 +139,7 @@ function TeamProfileDialog({
 
 type TeamViewProps = {
   team: TeamMember[];
-  pendingMembers: { user_id: string; email?: string | null; full_name: string | null }[];
+  pendingMembers: { user_id: string; email: string | null; full_name: string | null }[];
   canManage: boolean;
   onUpdate: (input: { userId: string; fullName: string; jobTitle: string }) => Promise<boolean>;
   onAssign?: (userId: string, role: 'admin' | 'manager' | 'staff') => Promise<boolean>;
