@@ -65,4 +65,36 @@ export async function updateWorkspaceTeamProfile(input: {
 
   return data;
 }
+    
+export async function getWorkspaceUsers(): Promise<{
+
+  user_id: string;
+
+  email: string;
+
+  full_name: string | null;
+
+  role: string;
+
+}[]> {
+
+  const { data, error } = await supabase.rpc("get_workspace_directory");
+
+  throwOnError(error);
+
+ 
+
+  return (data || []).map((d: any) => ({
+
+    user_id: d.user_id,
+
+    email: d.email,
+
+    full_name: d.full_name,
+
+    role: d.role,
+
+  }));
+
+}
 
