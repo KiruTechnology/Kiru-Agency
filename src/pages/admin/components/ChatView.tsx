@@ -543,7 +543,6 @@ export function ChatView({
                 onChange={(event) => setDraft(event.target.value)}
                 placeholder="Write a message…"
                 className="h-10 flex-1"
-                disabled={!draft.trim()}
               />
               <Tooltip>
                 <TooltipTrigger asChild>

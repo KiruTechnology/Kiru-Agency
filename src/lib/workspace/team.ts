@@ -40,37 +40,30 @@ export async function listProfilesWithoutRole(): Promise<{
 }[]> {
   // Step 1: Fetch all user_ids that already have roles assigned
   const { data: rolesData } = await supabase.from("user_roles").select("user_id");
-  const roleIds = (rolesData ?? []).map((r) => r.user_id).filter(Boolean);
+  const roleIds = new Set((rolesData ?? []).map((r) => r.user_id).filter(Boolean));
 
   // Step 2: Fetch all user_ids that are pending clients (client signups, not staff)
   const { data: pendingClientsData } = await supabase
     .from("pending_clients")
     .select("user_id");
-  const pendingClientIds = (pendingClientsData ?? [])
-    .map((r) => r.user_id)
-    .filter(Boolean);
+  const pendingClientIds = new Set(
+    (pendingClientsData ?? []).map((r) => r.user_id).filter(Boolean),
+  );
 
-  // Combine both exclusion lists
-  const excludedIds = Array.from(new Set([...roleIds, ...pendingClientIds]));
-
-  // Step 3: Fetch profiles that don't have a role AND aren't pending clients
-  let query = supabase
+  // Step 3: Fetch all profiles and filter client-side (avoids PostgREST .not("in", array) syntax issues)
+  const { data: profiles, error } = await supabase
     .from("profiles")
     .select("user_id, full_name")
     .order("created_at", { ascending: false });
-
-  if (excludedIds.length > 0) {
-    query = query.not("user_id", "in", excludedIds);
-  }
-
-  const { data: profiles, error } = await query;
   if (error) throw error;
 
-  return (profiles ?? []).map((p) => ({
-    user_id: p.user_id,
-    full_name: p.full_name,
-    email: null,
-  }));
+  return (profiles ?? [])
+    .filter((p) => !roleIds.has(p.user_id) && !pendingClientIds.has(p.user_id))
+    .map((p) => ({
+      user_id: p.user_id,
+      full_name: p.full_name,
+      email: null,
+    }));
 }
     
 export async function updateWorkspaceTeamProfile(input: {
