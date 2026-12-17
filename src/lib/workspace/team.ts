@@ -44,7 +44,7 @@ console.log("Assigned Roles USERID", rolesData)
 
   const { data: profiles, error } = await query;
   throwOnError(error);
-        console.log("NON assigned", data)
+        console.log("NON assigned", profiles)
   return (profiles ?? []).map((p) => ({
     user_id: p.user_id,
     full_name: p.full_name,
