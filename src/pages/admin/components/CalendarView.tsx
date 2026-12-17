@@ -1,17 +1,157 @@
 import { useState, useMemo } from 'react';
-import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { EmptyState, FormField, PanelHeading, ActivityRow } from '@/pages/admin/components/ui';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { dateKey } from '@/components/admin/adminData';
+import { FormField, ActivityRow } from '@/pages/admin/components/ui';
+import type {
+  ActivityRecord,
+  ClientRecord,
+  MeetingRequestRecord,
+} from '@/components/admin/adminData';
+
+function ActivityDialog({
+  selectedDate,
+  clients,
+  onSave,
+}: {
+  selectedDate: string;
+  clients: ClientRecord[];
+  onSave: (activity: Omit<ActivityRecord, 'id'>) => Promise<boolean>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [date, setDate] = useState(selectedDate);
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) setDate(selectedDate);
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button type="button" className="gap-2">
+          <Plus className="h-4 w-4" />
+          Add activity
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Schedule an activity</DialogTitle>
+          <DialogDescription>Add a meeting, review, focus block, or deadline.</DialogDescription>
+        </DialogHeader>
+        <form
+          className="space-y-4"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const data = new FormData(form);
+            const clientId = String(data.get('clientId') ?? '');
+            const saved = await onSave({
+              title: String(data.get('title')),
+              date,
+              time: String(data.get('time')),
+              kind: String(data.get('kind')) as ActivityRecord['kind'],
+              people: String(data.get('people')) || 'Kiru team',
+              clientId: clientId && clientId !== 'none' ? clientId : undefined,
+              client: clients.find((client) => client.id === clientId)?.company,
+            });
+            if (saved) {
+              form.reset();
+              setOpen(false);
+            }
+          }}
+        >
+          <FormField label="Activity name">
+            <Input name="title" placeholder="Project check-in" required />
+          </FormField>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label="Date">
+              <Input
+                name="date"
+                type="date"
+                value={date}
+                onChange={(event) => setDate(event.target.value)}
+                required
+              />
+            </FormField>
+            <FormField label="Time">
+              <Input name="time" type="time" defaultValue="10:00" required />
+            </FormField>
+            <FormField label="Type">
+              <Select name="kind" defaultValue="Meeting">
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Meeting">Meeting</SelectItem>
+                  <SelectItem value="Review">Review</SelectItem>
+                  <SelectItem value="Focus time">Focus time</SelectItem>
+                  <SelectItem value="Deadline">Deadline</SelectItem>
+                </SelectContent>
+              </Select>
+            </FormField>
+            <FormField label="Attendees or notes">
+              <Input name="people" placeholder="Add attendees or a short note" />
+            </FormField>
+          </div>
+          <FormField label="Client (optional)">
+            <Select name="clientId" defaultValue="none">
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">No client</SelectItem>
+                {clients.map((client) => (
+                  <SelectItem key={client.id} value={client.id}>
+                    {client.company}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </FormField>
+          <DialogFooter>
+            <Button type="submit">Save activity</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function CalendarLegend({ color, label }: { color: string; label: string }) {
+  return (
+    <span className="inline-flex items-center gap-2 text-[10px] text-muted-foreground">
+      <span className={`h-1.5 w-1.5 rounded-full ${color}`} />
+      {label}
+    </span>
+  );
+}
 
 type CalendarViewProps = {
-  activities: any[];
-  clients: any[];
-  meetingRequests: any[];
+  activities: ActivityRecord[];
+  clients: ClientRecord[];
+  meetingRequests: MeetingRequestRecord[];
   canManage: boolean;
-  onSave: (activity: any) => Promise<boolean>;
-  onMeetingStatus: (requestId: string, status: string) => void;
+  onSave: (activity: Omit<ActivityRecord, 'id'>) => Promise<boolean>;
+  onMeetingStatus: (requestId: string, status: 'approved' | 'declined') => void;
 };
 
 export function CalendarView({
@@ -26,8 +166,7 @@ export function CalendarView({
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
   );
   const [selectedDate, setSelectedDate] = useState(() => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return dateKey(new Date());
   });
   const days = useMemo(() => {
     const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
@@ -42,7 +181,8 @@ export function CalendarView({
     .filter((activity) => activity.date === selectedDate)
     .sort((a, b) => a.time.localeCompare(b.time));
   const monthLabel = cursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-  const today = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`;
+  const today = dateKey(new Date());
+  const selectedDateAtNoon = new Date(`${selectedDate}T12:00:00`);
   const moveMonth = (amount: number) =>
     setCursor((month) => new Date(month.getFullYear(), month.getMonth() + amount, 1));
   return (
@@ -54,14 +194,7 @@ export function CalendarView({
             Make room for the conversations that move work forward.
           </p>
         </div>
-        <div className="flex gap-2">
-          <button
-            type="button"
-            className="flex items-center gap-2 px-4 py-2 border border-border rounded-lg text-sm font-medium hover:bg-muted"
-          >
-            Add activity
-          </button>
-        </div>
+        <ActivityDialog selectedDate={selectedDate} clients={clients} onSave={onSave} />
       </div>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(290px,0.75fr)]">
         <section className="min-w-0 border border-border bg-card">
@@ -131,6 +264,7 @@ export function CalendarView({
                   variant="ghost"
                   onClick={() => setSelectedDate(key)}
                   aria-pressed={isSelected}
+                  aria-label={`${date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}${dayActivities.length ? `, ${dayActivities.length} activities` : ''}`}
                   className={`relative flex h-[58px] min-w-0 flex-col items-center justify-start gap-1 rounded-none border-b border-r border-border p-1 pt-2 text-xs sm:h-[82px] sm:pt-3 ${isSelected ? 'bg-primary/5' : 'hover:bg-muted/50'} ${!inMonth ? 'text-muted-foreground/45' : ''}`}
                 >
                   <span
@@ -150,6 +284,11 @@ export function CalendarView({
               );
             })}
           </div>
+          <div className="flex flex-wrap gap-4 border-t border-border px-4 py-3 sm:px-5">
+            <CalendarLegend color="bg-gold" label="Meeting / review" />
+            <CalendarLegend color="bg-status-progress" label="Focus time" />
+            <CalendarLegend color="bg-status-cancelled" label="Deadline" />
+          </div>
         </section>
         <section className="border border-border bg-card">
           <div className="border-b border-border px-5 py-4">
@@ -157,7 +296,11 @@ export function CalendarView({
               Selected day
             </p>
             <h2 className="mt-1 font-display text-lg font-semibold">
-              {new Date(selectedDate).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+              {selectedDateAtNoon.toLocaleDateString('en-US', {
+                weekday: 'long',
+                month: 'long',
+                day: 'numeric',
+              })}
             </h2>
           </div>
           {selectedActivities.length ? (
@@ -170,8 +313,14 @@ export function CalendarView({
                 <CalendarDays className="h-4 w-4" />
               </span>
               <p className="mt-3 text-sm font-medium">Nothing on the calendar</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Leave the day open, or add an activity.
+              </p>
             </div>
           )}
+          <div className="border-t border-border p-4">
+            <ActivityDialog selectedDate={selectedDate} clients={clients} onSave={onSave} />
+          </div>
         </section>
         <section className="border border-border bg-card">
           <div className="border-b border-border px-5 py-4">
