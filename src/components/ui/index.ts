@@ -40,6 +40,7 @@ export {
   SheetTitle,
   SheetTrigger,
 } from './sheet';
+export { Switch } from './switch';
 export { Toaster as SonnerToaster, toast } from './sonner';
 export {
   type ToastProps,
