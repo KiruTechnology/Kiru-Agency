@@ -25,7 +25,6 @@ export async function assignWorkspaceRole(input: {
 
 export async function listProfilesWithoutRole(): Promise<{
   user_id: string;
-  email: string;
   full_name: string | null;
 }[]> {
   // Step 1: Fetch all user_ids that already have roles assigned
@@ -33,9 +32,10 @@ export async function listProfilesWithoutRole(): Promise<{
   const excludedIds = (rolesData ?? []).map((r) => r.user_id);
 
   // Step 2: Fetch profiles that don't have a role assigned
+  // Note: profiles table does NOT have an email column (email lives in auth.users)
   let query = supabase
     .from("profiles")
-    .select("user_id, email, full_name")
+    .select("user_id, full_name")
     .order("created_at", { ascending: false });
 
   if (excludedIds.length > 0) {
