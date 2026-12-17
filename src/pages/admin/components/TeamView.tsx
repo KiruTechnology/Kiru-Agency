@@ -58,10 +58,18 @@
  */
 
 import { useState } from 'react';
-import { Users, MoreHorizontal, X } from 'lucide-react';
+import { MoreHorizontal } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
   Select,
   SelectContent,
@@ -71,13 +79,70 @@ import {
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState, PersonAvatar, FormField } from '@/pages/admin/components/ui';
+import type { TeamMember } from '@/components/admin/adminData';
+
+function TeamProfileDialog({
+  member,
+  onSave,
+}: {
+  member: TeamMember;
+  onSave: (input: { userId: string; fullName: string; jobTitle: string }) => Promise<boolean>;
+}) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 text-muted-foreground"
+          aria-label={`Edit ${member.name}`}
+        >
+          <MoreHorizontal className="h-4 w-4" />
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Edit teammate profile</DialogTitle>
+          <DialogDescription>
+            Role assignments are managed separately from profile details.
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          className="space-y-4"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const values = new FormData(form);
+            const saved = await onSave({
+              userId: member.id,
+              fullName: String(values.get('fullName')).trim(),
+              jobTitle: String(values.get('jobTitle')).trim(),
+            });
+            if (saved) form.reset();
+          }}
+        >
+          <FormField label="Full name">
+            <Input name="fullName" defaultValue={member.name} required maxLength={120} />
+          </FormField>
+          <FormField label="Job title">
+            <Input name="jobTitle" defaultValue={member.title} maxLength={120} />
+          </FormField>
+          <DialogFooter>
+            <Button type="submit">Save profile</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 type TeamViewProps = {
-  team: any[];
-  pendingMembers: any[];
+  team: TeamMember[];
+  pendingMembers: { user_id: string; email: string; full_name: string | null }[];
   canManage: boolean;
-  onUpdate: (input: any) => Promise<boolean>;
-  onAssign?: (userId: string, role: string) => Promise<boolean>;
+  onUpdate: (input: { userId: string; fullName: string; jobTitle: string }) => Promise<boolean>;
+  onAssign?: (userId: string, role: 'admin' | 'manager' | 'staff') => Promise<boolean>;
   search: string;
 };
 
@@ -132,10 +197,13 @@ export function TeamView({
                 <div className="flex items-center gap-2">
                   <Select
                     value={pendingRole}
-                    onValueChange={(v) => setPendingRole(v as any)}
-                    className="w-[150px] border-navy/30"
+                    onValueChange={(value) => {
+                      if (value === 'admin' || value === 'manager' || value === 'staff') {
+                        setPendingRole(value);
+                      }
+                    }}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger className="w-[150px] border-navy/30">
                       <SelectValue placeholder="Role" />
                     </SelectTrigger>
                     <SelectContent>
@@ -179,17 +247,7 @@ export function TeamView({
                   <p className="mt-1 text-xs text-muted-foreground">{member.title}</p>
                 </div>
               </div>
-              {canManage && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 text-muted-foreground"
-                  aria-label={`Edit ${member.name}`}
-                >
-                  <MoreHorizontal className="h-4 w-4" />
-                </Button>
-              )}
+              {canManage && <TeamProfileDialog member={member} onSave={onUpdate} />}
             </div>
             <div className="mt-5 flex items-center justify-between border-t border-border pt-4">
               <span className="text-xs text-muted-foreground">Workspace role</span>
