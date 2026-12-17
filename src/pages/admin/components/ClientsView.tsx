@@ -1,6 +1,15 @@
 import { useState } from 'react';
-import { Building2, Filter, X } from 'lucide-react';
+import { Filter, Plus, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
@@ -12,12 +21,123 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { ClientStatusBadge, EmptyState, FormField } from '@/pages/admin/components/ui';
+import type { ClientRecord, ClientStatus } from '@/components/admin/adminData';
+
+type NewClient = Omit<ClientRecord, 'id' | 'initials' | 'tone' | 'projects' | 'linkedAccount'>;
+
+function ClientDialog({ onSave }: { onSave: (client: NewClient) => Promise<boolean> }) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button type="button" className="gap-2">
+          <Plus className="h-4 w-4" />
+          Add client
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Add a client</DialogTitle>
+          <DialogDescription>Add a client record to the workspace.</DialogDescription>
+        </DialogHeader>
+        <form
+          className="space-y-4"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const data = new FormData(form);
+            const saved = await onSave({
+              name: String(data.get('name')),
+              company: String(data.get('company')),
+              email: String(data.get('email')),
+              service: String(data.get('service')),
+              status: String(data.get('status')) as ClientStatus,
+            });
+            if (saved) form.reset();
+          }}
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField label="Contact name">
+              <Input name="name" placeholder="Alex Morgan" required />
+            </FormField>
+            <FormField label="Company">
+              <Input name="company" placeholder="Company name" required />
+            </FormField>
+            <FormField label="Email">
+              <Input name="email" type="email" placeholder="alex@company.example" required />
+            </FormField>
+            <FormField label="Service">
+              <Input name="service" placeholder="Product engineering" required />
+            </FormField>
+          </div>
+          <FormField label="Relationship">
+            <Select name="status" defaultValue="Onboarding">
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="Active">Active</SelectItem>
+                <SelectItem value="Onboarding">Onboarding</SelectItem>
+                <SelectItem value="Paused">Paused</SelectItem>
+              </SelectContent>
+            </Select>
+          </FormField>
+          <DialogFooter>
+            <Button type="submit">Add client</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function LinkClientAccountDialog({
+  client,
+  onSave,
+}: {
+  client: ClientRecord;
+  onSave: (clientId: string, email: string) => Promise<boolean>;
+}) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button type="button" variant="outline" size="sm">
+          Link account
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Link client account</DialogTitle>
+          <DialogDescription>
+            Link a confirmed account to {client.company}. This gives that account access to this
+            client’s projects.
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          className="space-y-4"
+          onSubmit={async (event) => {
+            event.preventDefault();
+            const form = event.currentTarget;
+            const email = String(new FormData(form).get('email')).trim();
+            if (await onSave(client.id, email)) form.reset();
+          }}
+        >
+          <FormField label="Confirmed account email">
+            <Input name="email" type="email" required autoComplete="email" />
+          </FormField>
+          <DialogFooter>
+            <Button type="submit">Link account</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 type ClientsViewProps = {
-  clients: any[];
+  clients: ClientRecord[];
   canManage: boolean;
   canLink: boolean;
-  onSave: (client: any) => Promise<boolean>;
+  onSave: (client: NewClient) => Promise<boolean>;
   onLink: (clientId: string, email: string) => Promise<boolean>;
   search: string;
 };
@@ -48,9 +168,7 @@ export function ClientsView({
           </p>
         </div>
         {canManage && (
-          <button onClick={() => {}} className="gap-2 flex items-center">
-            Add client
-          </button>
+          <ClientDialog onSave={onSave} />
         )}
       </div>
       <div className="flex flex-col gap-3 border border-border bg-card p-3 sm:flex-row sm:items-center sm:justify-between">
@@ -129,9 +247,7 @@ export function ClientsView({
                       {client.linkedAccount ? (
                         <Badge variant="secondary">Linked</Badge>
                       ) : (
-                        <button className="text-xs text-primary underline underline-offset-4 hover:text-gold">
-                          Link account
-                        </button>
+                        <LinkClientAccountDialog client={client} onSave={onLink} />
                       )}
                     </td>
                   )}
