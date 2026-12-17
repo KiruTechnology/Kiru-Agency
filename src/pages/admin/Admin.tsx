@@ -71,6 +71,7 @@ import type {
 } from '@/components/admin/adminData';
 
 import { Input, Button } from '@/components/ui';
+import { SkeletonLoader } from '@/components/SkeletonLoader';
 
 export default function Admin() {
   // ============ Page metadata ============
@@ -489,9 +490,7 @@ export default function Admin() {
   // ============ Render ============
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gold"></div>
-      </div>
+      <SkeletonLoader label="Loading your workspace" size="page" showLogo />
     );
   }
 
