@@ -12,10 +12,12 @@ const dropdownPanelId = (label: string) =>
 
 export const Navbar = () => {
   const [scrolled, setScrolled] = useState(false);
+  const [isScrollingDown, setIsScrollingDown] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [activeMenuItem, setActiveMenuItem] = useState<MenuItem | null>(null);
   const navRef = useRef<HTMLElementTagNameMap['header']>(null);
+  const lastScrollY = useRef(0);
   const { pathname } = useLocation();
   const { user, role, clientId } = useAuth();
   const dashboardPath = role ? '/admin' : clientId ? '/client' : '/account';
@@ -28,7 +30,17 @@ export const Navbar = () => {
 
   useEffect(() => {
     const onScroll = () => {
-      setScrolled(window.scrollY > 8);
+      const currentScrollY = window.scrollY;
+      setScrolled(currentScrollY > 8);
+
+      // Hide header when scrolling down, show when scrolling up
+      if (currentScrollY > lastScrollY.current && currentScrollY > 80) {
+        setIsScrollingDown(true);
+      } else if (currentScrollY < lastScrollY.current) {
+        setIsScrollingDown(false);
+      }
+
+      lastScrollY.current = currentScrollY;
       setActiveDropdown(null);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
@@ -112,7 +124,7 @@ export const Navbar = () => {
   return (
     <header
       ref={navRef}
-      className={`fixed inset-x-0 top-0 z-50 border-b transition-shadow duration-200 ${scrolled ? 'border-border bg-background shadow-soft' : 'border-border/70 bg-background/95 backdrop-blur'}`}
+      className={`fixed inset-x-0 top-0 z-50 border-b transition-shadow duration-200 ${scrolled ? 'border-border bg-background shadow-soft' : 'border-border/70 bg-background/95 backdrop-blur'} transition-transform duration-300 ease-in-out ${isScrollingDown ? '-translate-y-full' : 'translate-y-0'}`}
     >
       <div className="mx-auto flex h-[3.75rem] w-full max-w-7xl items-center justify-between gap-5 px-4 sm:px-5 lg:px-8">
         <Link to="/" onClick={closeMenus} className="group flex shrink-0 items-center gap-2">
