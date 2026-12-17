@@ -24,3 +24,7 @@ export { VisitorsView } from './VisitorsView';
 export { PendingClientsView } from './PendingClientsView';
 export { ReportsView } from './ReportsView';
 export { RevenueView } from './RevenueView';
+export { MessageActions } from './MessageActions.tsx';
+export { GroupSettings } from './GroupSettings.tsx';
+export { GroupMemberSelector } from './GroupMemberSelector.tsx';
+export { EditMessageDialog } from './EditMessageDialog.tsx';
