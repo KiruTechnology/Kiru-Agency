@@ -211,9 +211,11 @@ export default function Admin() {
 
         try {
           const pending = await listProfilesWithoutRole();
+          console.log('Pending members loaded:', pending);
           setPendingMembers(pending);
-        } catch {
-          // Non-fatal
+        } catch (caught) {
+          console.error('Failed to load pending members:', caught);
+          toast.error(workspaceErrorMessage(caught));
         }
 
         try {
