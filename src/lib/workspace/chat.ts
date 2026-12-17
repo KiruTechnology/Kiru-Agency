@@ -319,6 +319,17 @@ export async function loadGroupMembers(conversationId: string): Promise<GroupMem
   return members;
 }
 
+export async function markConversationRead(conversationId: string) {
+  const { data, error } = await supabase
+    .from("conversations")
+    .update({ unread: 0 })
+    .eq("id", conversationId)
+    .select("id")
+    .single();
+  throwOnError(error);
+  return data;
+}
+
 export async function loadUserConversations(userId: string): Promise<any[]> {
   const { data, error } = await supabase
     .from("conversation_members")

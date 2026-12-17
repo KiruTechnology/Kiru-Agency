@@ -139,8 +139,9 @@ function TeamProfileDialog({
 
 type TeamViewProps = {
   team: TeamMember[];
-  pendingMembers: { user_id: string; email: string; full_name: string | null }[];
+  pendingMembers: { user_id: string; email: string | null; full_name: string | null }[];
   canManage: boolean;
+  currentUserId: string;
   onUpdate: (input: { userId: string; fullName: string; jobTitle: string }) => Promise<boolean>;
   onAssign?: (userId: string, role: 'admin' | 'manager' | 'staff') => Promise<boolean>;
   search: string;
@@ -150,13 +151,24 @@ export function TeamView({
   team,
   pendingMembers,
   canManage,
+  currentUserId,
   onUpdate,
   onAssign,
   search,
 }: TeamViewProps) {
-  // Local state for the role dropdown (shared across all pending members)
-  // Note: This means selecting a role applies to the currently focused member
-  const [pendingRole, setPendingRole] = useState<'admin' | 'manager' | 'staff'>('staff');
+  // Per-member role state — each pending member has their own selected role
+  const [pendingRoles, setPendingRoles] = useState<Record<string, 'admin' | 'manager' | 'staff'>>(
+    {},
+  );
+
+  const getPendingRole = (userId: string) => pendingRoles[userId] ?? 'staff';
+
+  const setPendingRole = (userId: string, value: 'admin' | 'manager' | 'staff') => {
+    setPendingRoles((prev) => ({ ...prev, [userId]: value }));
+  };
+
+  // Count existing admins in the team to prevent locking out the workspace
+  const adminCount = team.filter((person) => person.role === 'admin').length;
 
   // Filter team members by search query (name, title, email, role)
   const filtered = team.filter((person) =>
@@ -190,16 +202,18 @@ export function TeamView({
               >
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium text-primary-foreground">
-                    {person.full_name || person.email}
+                    {person.full_name || person.email || person.user_id}
                   </p>
-                  <p className="mt-0.5 text-xs text-navy-soft/70">{person.email}</p>
+                  <p className="mt-0.5 text-xs text-navy-soft/70">
+                    {person.email ?? person.full_name ?? 'No email'}
+                  </p>
                 </div>
                 <div className="flex items-center gap-2">
                   <Select
-                    value={pendingRole}
+                    value={getPendingRole(person.user_id)}
                     onValueChange={(value) => {
                       if (value === 'admin' || value === 'manager' || value === 'staff') {
-                        setPendingRole(value);
+                        setPendingRole(person.user_id, value);
                       }
                     }}
                   >
@@ -209,14 +223,18 @@ export function TeamView({
                     <SelectContent>
                       <SelectItem value="staff">Staff</SelectItem>
                       <SelectItem value="manager">Manager</SelectItem>
-                      <SelectItem value="admin">Admin</SelectItem>
+                      {/* Restrict admin assignment: only show "admin" if no admin exists yet (prevent lockout).
+                         If an admin already exists, don't show "admin" to anyone. */}
+                      {adminCount === 0 && (
+                        <SelectItem value="admin">Admin</SelectItem>
+                      )}
                     </SelectContent>
                   </Select>
                   <Button
                     type="button"
                     size="sm"
-                    onClick={() => void onAssign(person.user_id, pendingRole)}
-                    disabled={!pendingRole}
+                    onClick={() => void onAssign(person.user_id, getPendingRole(person.user_id))}
+                    disabled={!getPendingRole(person.user_id)}
                     className="bg-gold text-navy-deep hover:bg-gold-deep disabled:opacity-50"
                   >
                     Assign
