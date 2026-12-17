@@ -180,10 +180,11 @@ export default function Admin() {
 
   const navNotificationCounts: Record<string, number> = {
     chat: unreadCount,
-    clients: pendingClientCount,
+    'active-clients': 0,
     'pending-clients': pendingClientCount,
     team: teamUnreadCount,
-    projects: projectsWithUpdates,
+    'all-projects': projectsWithUpdates,
+    tasks: 0,
     visitors: newVisitorCount,
   };
 
@@ -627,7 +628,7 @@ export default function Admin() {
               onNavigate={selectSection}
             />
           )}
-          {activeSection === 'clients' && (
+          {activeSection === 'active-clients' && (
             <ClientsView
               clients={clients}
               canManage={canManage}
@@ -637,7 +638,7 @@ export default function Admin() {
               search={search}
             />
           )}
-          {activeSection === 'projects' && (
+          {activeSection === 'all-projects' && (
             <ProjectsView
               projects={projects}
               clients={clients}
