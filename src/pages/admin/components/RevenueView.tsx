@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { FolderKanban, CheckCircle2, X, Building2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,6 +16,7 @@ type RevenueViewProps = {
   revenue: any;
   projects: any[];
   canManage: boolean;
+  userId: string;
   onRecordPayment: (input: {
     projectId: string;
     amount: number;
@@ -30,10 +32,45 @@ export function RevenueView({
   revenue,
   projects,
   canManage,
+  userId,
   onRecordPayment,
 }: RevenueViewProps) {
   const formatCurrency = (value: number) =>
     new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value || 0);
+
+  const [formProjectId, setFormProjectId] = useState('');
+  const [formAmount, setFormAmount] = useState('');
+  const [formPaymentDate, setFormPaymentDate] = useState(new Date().toISOString().split('T')[0]);
+  const [formPaymentMethod, setFormPaymentMethod] = useState('bank_transfer');
+  const [formReference, setFormReference] = useState('');
+  const [formNotes, setFormNotes] = useState('');
+  const [recordingPayment, setRecordingPayment] = useState(false);
+
+  const handleRecordPayment = async () => {
+    if (!formProjectId || !formAmount || !formPaymentDate) return;
+    setRecordingPayment(true);
+    try {
+      await onRecordPayment({
+        projectId: formProjectId,
+        amount: parseFloat(formAmount),
+        paymentDate: formPaymentDate,
+        paymentMethod: formPaymentMethod,
+        reference: formReference || null,
+        notes: formNotes || null,
+        recordedBy: userId,
+      });
+      setFormProjectId('');
+      setFormAmount('');
+      setFormPaymentDate(new Date().toISOString().split('T')[0]);
+      setFormPaymentMethod('bank_transfer');
+      setFormReference('');
+      setFormNotes('');
+    } catch (caught) {
+      // Error handled by parent toast
+    } finally {
+      setRecordingPayment(false);
+    }
+  };
 
   return (
     <div className="space-y-5">
@@ -141,7 +178,12 @@ export function RevenueView({
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-2">
               <Label className="text-xs font-medium text-muted-foreground">Select Project</Label>
-              <Select className="w-full">
+              <Select
+                value={formProjectId}
+                onValueChange={setFormProjectId}
+                className="w-full"
+                disabled={recordingPayment}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Choose project" />
                 </SelectTrigger>
@@ -153,12 +195,31 @@ export function RevenueView({
               </Select>
             </div>
             <div className="space-y-2">
-              <Label className="text-xs font-medium text-muted-foreground">Amount</Label>
-              <Input type="number" placeholder="0.00" />
+              <Label className="text-xs font-medium text-muted-foreground">Amount (USD)</Label>
+              <Input
+                type="number"
+                placeholder="0.00"
+                value={formAmount}
+                onChange={(e) => setFormAmount(e.target.value)}
+                disabled={recordingPayment}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label className="text-xs font-medium text-muted-foreground">Payment Date</Label>
+              <Input
+                type="date"
+                value={formPaymentDate}
+                onChange={(e) => setFormPaymentDate(e.target.value)}
+                disabled={recordingPayment}
+              />
             </div>
             <div className="space-y-2">
               <Label className="text-xs font-medium text-muted-foreground">Method</Label>
-              <Select defaultValue="bank_transfer">
+              <Select
+                value={formPaymentMethod}
+                onValueChange={setFormPaymentMethod}
+                disabled={recordingPayment}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Method" />
                 </SelectTrigger>
@@ -170,9 +231,33 @@ export function RevenueView({
                 </SelectContent>
               </Select>
             </div>
+            <div className="space-y-2 col-span-2 sm:col-span-1">
+              <Label className="text-xs font-medium text-muted-foreground">Reference</Label>
+              <Input
+                placeholder="Reference (optional)"
+                value={formReference}
+                onChange={(e) => setFormReference(e.target.value)}
+                disabled={recordingPayment}
+              />
+            </div>
+            <div className="space-y-2 col-span-2 sm:col-span-2">
+              <Label className="text-xs font-medium text-muted-foreground">Notes</Label>
+              <Input
+                placeholder="Notes (optional)"
+                value={formNotes}
+                onChange={(e) => setFormNotes(e.target.value)}
+                disabled={recordingPayment}
+              />
+            </div>
           </div>
-          <Button type="button" variant="hero" className="w-full mt-4">
-            Record Payment
+          <Button
+            type="button"
+            variant="hero"
+            className="w-full mt-4"
+            onClick={handleRecordPayment}
+            disabled={recordingPayment || !formProjectId || !formAmount}
+          >
+            {recordingPayment ? 'Recording…' : 'Record Payment'}
           </Button>
         </section>
       )}
