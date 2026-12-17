@@ -22,9 +22,9 @@ export async function listProfilesWithoutRole(): Promise<{
   const { data: rolesData, error: rolesError } = await supabase
     .from("user_roles")
     .select("user_id");
-console.log("Assigne Roles USERID", data)
  
   throwOnError(rolesError);
+console.log("Assigned Roles USERID", rolesData)
 
   const excludedIds = Array.from(
     new Set((rolesData ?? []).map((r) => r.user_id).filter(Boolean))
