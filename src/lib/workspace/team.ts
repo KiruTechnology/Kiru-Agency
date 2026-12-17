@@ -1,3 +1,6 @@
+import { supabase } from "@/integrations/supabase/client";
+import { throwOnError } from "./shared";
+
 export async function assignWorkspaceRole(input: {
   userId: string;
   role: "admin" | "manager" | "staff";
