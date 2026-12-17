@@ -722,7 +722,7 @@ export default function Admin() {
               conversations={conversations}
               onSendMessage={sendMessage}
               onCreateConversation={addConversation}
-              canCreate={canManage}
+              canCreate={true}
               search={search}
               userId={user?.id || ''}
               userRole={role || 'staff'}
