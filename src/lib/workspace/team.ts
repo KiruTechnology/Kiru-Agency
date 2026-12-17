@@ -28,11 +28,21 @@ export async function listProfilesWithoutRole(): Promise<{
   email: string;
   full_name: string | null;
 }[]> {
-  const { data, error } = await supabase
+  // Step 1: Fetch all user_ids that already have roles assigned
+  const { data: rolesData } = await supabase.from("user_roles").select("user_id");
+  const excludedIds = (rolesData ?? []).map((r) => r.user_id);
+
+  // Step 2: Fetch profiles that don't have a role assigned
+  let query = supabase
     .from("profiles")
     .select("user_id, email, full_name")
-    .not("user_id", "in", `(SELECT user_id FROM public.user_roles)`)
     .order("created_at", { ascending: false });
+
+  if (excludedIds.length > 0) {
+    query = query.not("user_id", "in", excludedIds);
+  }
+
+  const { data, error } = await query;
   if (error) throw error;
   return data ?? [];
 }
