@@ -135,6 +135,12 @@ export function Navigation({
   }, [activeSection]);
 
   const getCount = (id: string) => notificationCounts[id] ?? 0;
+
+  // For parent items, aggregate the count from all children
+  const getItemCount = (item: typeof ADMIN_NAVIGATION[number]) => {
+    if (!item.children) return getCount(item.id);
+    return item.children.reduce((sum, child) => sum + getCount(child.id), 0);
+  };
   return (
     <div className="flex h-full flex-col overflow-hidden">
       {/* Header: Kiru Logo + Workspace Title (fixed at top) */}
@@ -159,7 +165,7 @@ export function Navigation({
           {ADMIN_NAVIGATION.map((item) => {
             const Icon = ICON_MAP[item.icon] || LayoutDashboard;
             const isActive = activeSection === item.id;
-            const count = getCount(item.id);
+            const count = getItemCount(item);
             const isDropdownOpen = openDropdown === item.id;
             // A parent is "active" when itself or any of its children is the active section
             const isParentActive = isActive || isDropdownOpen;
