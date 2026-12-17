@@ -1,11 +1,13 @@
 import { FileText, Mail, CheckCircle2 } from 'lucide-react';
 import { Metric, EmptyState } from '@/pages/admin/components/ui';
+import { Button } from '@/components/ui/button';
 
 type VisitorsViewProps = {
   visitors: any[];
+  onMarkContacted?: (visitorId: string) => Promise<void>;
 };
 
-export function VisitorsView({ visitors }: VisitorsViewProps) {
+export function VisitorsView({ visitors, onMarkContacted }: VisitorsViewProps) {
   return (
     <div className="space-y-5">
       <div>
@@ -47,6 +49,7 @@ export function VisitorsView({ visitors }: VisitorsViewProps) {
                 <th className="px-4 py-3">Preferred Slot</th>
                 <th className="px-5 py-3 text-right">Status</th>
                 <th className="px-5 py-3 text-right">Received</th>
+                {onMarkContacted && <th className="px-5 py-3">Action</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -108,11 +111,28 @@ export function VisitorsView({ visitors }: VisitorsViewProps) {
                     <td className="px-5 py-4 text-right text-sm text-muted-foreground">
                       {visitor.created_at ? new Date(visitor.created_at).toLocaleString() : 'Unknown'}
                     </td>
+                    {onMarkContacted && visitor.status === 'new' && (
+                      <td className="px-5 py-4 text-right">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => void onMarkContacted(visitor.id)}
+                          className="h-7 px-2 text-[10px]"
+                        >
+                          <CheckCircle2 className="h-3 w-3 mr-1" />
+                          Contacted
+                        </Button>
+                      </td>
+                    )}
                   </tr>
                 ))
               ) : (
                 <tr>
-                  <td colSpan="6" className="px-5 py-12 text-center">
+                  <td
+                    colSpan={onMarkContacted ? 7 : 6}
+                    className="px-5 py-12 text-center"
+                  >
                     <EmptyState
                       title="No visitor requests"
                       description="No contact form submissions have been received yet."

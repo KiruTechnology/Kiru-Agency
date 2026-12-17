@@ -23,6 +23,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleDot,
+  CheckCircle2,
   Filter,
   ListTodo,
   MessageCircle,
@@ -295,6 +296,8 @@ export function NotificationsDialog({
   newVisitorCount,
   totalNotifications,
   onNavigate,
+  onMarkVisitorContacted,
+  onMarkConversationRead,
   onClose,
 }: {
   activities: any[];
@@ -306,6 +309,8 @@ export function NotificationsDialog({
   newVisitorCount: number;
   totalNotifications: number;
   onNavigate: (section: string) => void;
+  onMarkVisitorContacted: (visitorId: string) => Promise<void>;
+  onMarkConversationRead: (conversationId: string) => Promise<void>;
   onClose: () => void;
 }) {
   const recent = activities
@@ -350,24 +355,39 @@ export function NotificationsDialog({
               </Button>
             )}
             {unreadCount > 0 && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="w-full justify-start gap-2 text-left"
-                onClick={() => {
-                  onClose();
-                  onNavigate('chat');
-                }}
-              >
-                <span className="flex-1">
-                  <p className="text-sm font-medium text-primary-foreground">New Messages</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">Team chat</p>
-                </span>
-                <Badge variant="outline" className="text-[10px]">
-                  {unreadCount > 9 ? '9+' : unreadCount}
-                </Badge>
-              </Button>
+              <div className="flex items-center justify-between gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="flex-1 justify-start gap-2 text-left"
+                  onClick={() => {
+                    onClose();
+                    onNavigate('chat');
+                  }}
+                >
+                  <span className="flex-1">
+                    <p className="text-sm font-medium text-primary-foreground">New Messages</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">Team chat</p>
+                  </span>
+                  <Badge variant="outline" className="text-[10px]">
+                    {unreadCount > 9 ? '9+' : unreadCount}
+                  </Badge>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    onMarkConversationRead('all');
+                    onClose();
+                  }}
+                  className="h-8 w-8 p-0 text-muted-foreground hover:text-gold"
+                  aria-label="Mark all messages as read"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                </Button>
+              </div>
             )}
             {teamUnreadCount > 0 && (
               <Button
@@ -414,26 +434,41 @@ export function NotificationsDialog({
               </Button>
             )}
             {newVisitorCount > 0 && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="w-full justify-start gap-2 text-left"
-                onClick={() => {
-                  onClose();
-                  onNavigate('visitors');
-                }}
-              >
-                <span className="flex-1">
-                  <p className="text-sm font-medium text-primary-foreground">
-                    New Visitor Requests
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">Contact form submissions</p>
-                </span>
-                <Badge variant="outline" className="text-[10px]">
-                  {newVisitorCount > 9 ? '9+' : newVisitorCount}
-                </Badge>
-              </Button>
+              <div className="flex items-center justify-between gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="flex-1 justify-start gap-2 text-left"
+                  onClick={() => {
+                    onClose();
+                    onNavigate('visitors');
+                  }}
+                >
+                  <span className="flex-1">
+                    <p className="text-sm font-medium text-primary-foreground">
+                      New Visitor Requests
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">Contact form submissions</p>
+                  </span>
+                  <Badge variant="outline" className="text-[10px]">
+                    {newVisitorCount > 9 ? '9+' : newVisitorCount}
+                  </Badge>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    onMarkVisitorContacted('all');
+                    onClose();
+                  }}
+                  className="h-8 w-8 p-0 text-muted-foreground hover:text-gold"
+                  aria-label="Mark all visitors as contacted"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                </Button>
+              </div>
             )}
           </div>
 
