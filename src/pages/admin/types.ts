@@ -1,6 +1,7 @@
 export type AdminSection =
   | 'overview'
   | 'clients'
+  | 'pending-clients'
   | 'projects'
   | 'team'
   | 'tasks'
@@ -14,14 +15,30 @@ export interface AdminNavigationItem {
   id: AdminSection;
   label: string;
   icon: string; // lucide-react icon name
+  children?: AdminNavigationItem[];
 }
 
 export const ADMIN_NAVIGATION: AdminNavigationItem[] = [
   { id: 'overview', label: 'Overview', icon: 'LayoutDashboard' },
-  { id: 'clients', label: 'Clients', icon: 'Building2' },
-  { id: 'projects', label: 'Projects', icon: 'FolderKanban' },
+  {
+    id: 'clients',
+    label: 'Clients',
+    icon: 'Building2',
+    children: [
+      { id: 'clients', label: 'Active', icon: 'User' },
+      { id: 'pending-clients', label: 'Pending', icon: 'UserPlus' },
+    ],
+  },
+  {
+    id: 'projects',
+    label: 'Projects',
+    icon: 'FolderKanban',
+    children: [
+      { id: 'projects', label: 'All Projects', icon: 'FolderKanban' },
+      { id: 'tasks', label: 'Tasks', icon: 'ListTodo' },
+    ],
+  },
   { id: 'team', label: 'Team', icon: 'Users' },
-  { id: 'tasks', label: 'Tasks', icon: 'ListTodo' },
   { id: 'calendar', label: 'Calendar', icon: 'CalendarDays' },
   { id: 'chat', label: 'Team chat', icon: 'MessageCircle' },
   { id: 'visitors', label: 'Visitors', icon: 'FileText' },
