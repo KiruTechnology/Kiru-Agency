@@ -45,11 +45,40 @@ CREATE POLICY "conversation_creator_or_admin_can_update"
     OR public.has_role(auth.uid(), 'admin'::public.app_role)
   );
 
--- Policy: Group creators can add/remove members from their groups
--- Admins can add/remove members from any group (not DMs)
-CREATE POLICY "group_creator_can_manage_members"
+-- Remove the old recursive FOR ALL policy if it was already applied
+DROP POLICY IF EXISTS "group_creator_can_manage_members" ON public.conversation_members;
+
+-- Policy: Members can see their own memberships; admins see all
+-- NOTE: Intentionally does NOT reference conversations table to avoid
+-- infinite recursion with conversations SELECT policy.
+CREATE POLICY "conversation_members_select_for_members_and_admins"
   ON public.conversation_members
-  FOR ALL
+  FOR SELECT
+  TO authenticated
+  USING (
+    user_id = auth.uid()
+    OR public.has_role(auth.uid(), 'admin'::public.app_role)
+  );
+
+-- Policy: Group creators can add members to their groups; admins can add to any
+CREATE POLICY "group_creator_can_insert_members"
+  ON public.conversation_members
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.conversations c
+      WHERE c.id = conversation_members.conversation_id
+        AND c.created_by = auth.uid()
+        AND c.is_dm = false
+    )
+    OR public.has_role(auth.uid(), 'admin'::public.app_role)
+  );
+
+-- Policy: Group creators can update memberships; admins can update any
+CREATE POLICY "group_creator_can_update_members"
+  ON public.conversation_members
+  FOR UPDATE
   TO authenticated
   USING (
     EXISTS (
@@ -61,6 +90,21 @@ CREATE POLICY "group_creator_can_manage_members"
     OR public.has_role(auth.uid(), 'admin'::public.app_role)
   )
   WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.conversations c
+      WHERE c.id = conversation_members.conversation_id
+        AND c.created_by = auth.uid()
+        AND c.is_dm = false
+    )
+    OR public.has_role(auth.uid(), 'admin'::public.app_role)
+  );
+
+-- Policy: Group creators can remove members; admins can remove any
+CREATE POLICY "group_creator_can_delete_members"
+  ON public.conversation_members
+  FOR DELETE
+  TO authenticated
+  USING (
     EXISTS (
       SELECT 1 FROM public.conversations c
       WHERE c.id = conversation_members.conversation_id
