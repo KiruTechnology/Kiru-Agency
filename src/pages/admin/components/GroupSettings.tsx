@@ -67,7 +67,11 @@ export function GroupSettings({
   onClose,
   loading = false,
 }: GroupSettingsProps) {
-  const [groupName, setGroupName] = useState(conversation.title);
+  const [groupName, setGroupName] = useState(
+    conversation.title === 'Direct Message' && !conversation.is_dm
+      ? 'Group Conversation'
+      : conversation.title,
+  );
   const [newMemberId, setNewMemberId] = useState('');
 
   const isCreator = conversation.created_by === userId;
