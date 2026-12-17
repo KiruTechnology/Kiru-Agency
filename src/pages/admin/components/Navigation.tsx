@@ -79,7 +79,6 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { ADMIN_NAVIGATION } from '@/pages/admin/types';
 
@@ -186,9 +185,9 @@ export function Navigation({
                     <Icon className="h-[18px] w-[18px]" />
                     <span>{item.label}</span>
                     {count > 0 && (
-                      <Badge variant="outline" className="ml-auto h-6 min-w-[6px] px-1.5 text-[10px]">
+                      <span className="absolute right-2 top-2 h-5 min-w-5 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-semibold text-navy">
                         {count > 9 ? '9+' : count}
-                      </Badge>
+                      </span>
                     )}
                     <ChevronDown
                       className={`ml-auto h-4 w-4 transition-transform duration-200 ${isDropdownOpen ? 'rotate-180' : ''}`}
@@ -213,9 +212,9 @@ export function Navigation({
                           >
                             <span>{child.label}</span>
                             {childCount > 0 && (
-                              <Badge variant="outline" className="ml-auto h-5 min-w-[5px] px-1 text-[9px]">
+                              <span className="absolute right-2 top-2 h-4 min-w-4 items-center justify-center rounded-full bg-gold px-0.5 text-[9px] font-semibold text-navy">
                                 {childCount > 9 ? '9+' : childCount}
-                              </Badge>
+                              </span>
                             )}
                           </Button>
                         );
@@ -239,9 +238,9 @@ export function Navigation({
                 <Icon className="h-[18px] w-[18px]" />
                 <span>{item.label}</span>
                 {count > 0 && (
-                  <Badge variant="outline" className="ml-auto h-6 min-w-[6px] px-1.5 text-[10px]">
+                  <span className="absolute right-2 top-2 h-5 min-w-5 items-center justify-center rounded-full bg-gold px-1 text-[10px] font-semibold text-navy">
                     {count > 9 ? '9+' : count}
-                  </Badge>
+                  </span>
                 )}
               </Button>
             );
