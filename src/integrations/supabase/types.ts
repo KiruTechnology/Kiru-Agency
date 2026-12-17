@@ -357,6 +357,8 @@ export type Database = {
           created_at: string
           created_by: string
           id: string
+          is_admin_only: boolean
+          is_dm: boolean
           project_id: string | null
           title: string
           updated_at: string
@@ -367,6 +369,8 @@ export type Database = {
           created_at?: string
           created_by: string
           id?: string
+          is_admin_only?: boolean
+          is_dm?: boolean
           project_id?: string | null
           title?: string
           updated_at?: string
@@ -376,6 +380,8 @@ export type Database = {
           created_at?: string
           created_by?: string
           id?: string
+          is_admin_only?: boolean
+          is_dm?: boolean
           project_id?: string | null
           title?: string
           updated_at?: string
