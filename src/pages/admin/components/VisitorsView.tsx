@@ -63,7 +63,7 @@ export function VisitorsView({ visitors }: VisitorsViewProps) {
                             .toUpperCase()}
                         </div>
                         <div>
-                          <p className="text-sm font-medium text-primary-foreground">
+                          <p className="text-sm font-medium text-navy">
                             {visitor.name ?? 'Unknown'}
                           </p>
                           <p className="mt-1 text-xs text-muted-foreground">
@@ -85,7 +85,7 @@ export function VisitorsView({ visitors }: VisitorsViewProps) {
                       )}
                     </td>
                     <td className="px-4 py-4 text-sm">
-                      <p className="text-primary-foreground">
+                      <p className="text-navy">
                         {visitor.description ?? 'No description provided'}
                       </p>
                     </td>
