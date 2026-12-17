@@ -56,38 +56,57 @@ export function VisitorsView({ visitors }: VisitorsViewProps) {
                     <td className="px-5 py-4">
                       <div className="flex items-center gap-3">
                         <div className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary/10 text-primary font-semibold text-xs">
-                          {visitor.name.split(' ').map((n: string) => n[0]).join('').toUpperCase()}
+                          {(visitor.name ?? 'Unknown')
+                            .split(' ')
+                            .map((n: string) => n[0])
+                            .join('')
+                            .toUpperCase()}
                         </div>
                         <div>
-                          <p className="text-sm font-medium text-primary-foreground">{visitor.name}</p>
-                          <p className="mt-1 text-xs text-muted-foreground">{visitor.email}</p>
+                          <p className="text-sm font-medium text-primary-foreground">
+                            {visitor.name ?? 'Unknown'}
+                          </p>
+                          <p className="mt-1 text-xs text-muted-foreground">
+                            {visitor.email ?? 'No email provided'}
+                          </p>
                         </div>
                       </div>
                     </td>
                     <td className="px-4 py-4 text-sm text-muted-foreground">
-                      <a href={`mailto:${visitor.email}`} className="text-navy underline underline-offset-2 hover:text-gold">
-                        {visitor.email}
-                      </a>
+                      {visitor.email ? (
+                        <a
+                          href={`mailto:${visitor.email}`}
+                          className="text-navy underline underline-offset-2 hover:text-gold"
+                        >
+                          {visitor.email}
+                        </a>
+                      ) : (
+                        <span className="text-muted-foreground">No email provided</span>
+                      )}
                     </td>
                     <td className="px-4 py-4 text-sm">
-                      <p className="text-primary-foreground">{visitor.description}</p>
+                      <p className="text-primary-foreground">
+                        {visitor.description ?? 'No description provided'}
+                      </p>
                     </td>
                     <td className="px-4 py-4 text-sm text-muted-foreground">
-                      {visitor.slot || 'No slot selected'}
+                      {visitor.slot ?? 'No slot selected'}
                     </td>
                     <td className="px-5 py-4 text-right">
                       <span
                         className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium ${
                           visitor.status === 'new'
                             ? 'border-status-pending/25 bg-status-pending/10 text-status-pending'
-                            : 'border-status-complete/25 bg-status-complete/10 text-status-complete'
+                            : visitor.status
+                              ? 'border-status-complete/25 bg-status-complete/10 text-status-complete'
+                              : 'border-border bg-muted text-muted-foreground'
                         }`}
                       >
-                        {visitor.status.charAt(0).toUpperCase() + visitor.status.slice(1)}
+                        {visitor.status ? visitor.status.charAt(0).toUpperCase() + visitor.status.slice(1) : 'Unknown'}
                       </span>
                     </td>
                     <td className="px-5 py-4 text-right text-sm text-muted-foreground">
-                      {new Date(visitor.created_at).toLocaleString()}
+                      {visitor.created_at ? new Date(visitor.created_at).toLocaleString() : 'Unknown'}
                     </td>
                   </tr>
                 ))
