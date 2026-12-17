@@ -5,22 +5,36 @@ import {
   Metric,
   TaskRow,
   ActivityRow,
-  EmptyState,
 } from '@/pages/admin/components/ui';
-import { useAuth } from '@/hooks/useAuth';
-import { supabase } from '@/integrations/supabase/client';
-import { toast } from 'sonner';
+import type {
+  ActivityRecord,
+  ClientRecord,
+  TaskRecord,
+  TeamMember,
+} from '@/components/admin/adminData';
 
 type OverviewProps = {
-  clients: any[];
-  team: any[];
-  tasks: any[];
-  activities: any[];
+  clients: ClientRecord[];
+  team: TeamMember[];
+  tasks: TaskRecord[];
+  activities: ActivityRecord[];
   onNavigate: (section: string) => void;
 };
 
 export function Overview({ clients, team, tasks, activities, onNavigate }: OverviewProps) {
-  const { user } = useAuth();
+  const taskStatusOptions = ['pending', 'in_progress', 'completed', 'cancelled'];
+  const taskStatusLabels: Record<string, string> = {
+    pending: 'Pending',
+    in_progress: 'In progress',
+    completed: 'Completed',
+    cancelled: 'Cancelled',
+  };
+  const taskStatusColors: Record<string, string> = {
+    pending: 'bg-status-pending/25',
+    in_progress: 'bg-status-progress/25',
+    completed: 'bg-status-complete/25',
+    cancelled: 'bg-status-cancelled/25',
+  };
   const todayDate = new Date();
   const today = `${todayDate.getFullYear()}-${String(todayDate.getMonth() + 1).padStart(2, '0')}-${String(todayDate.getDate()).padStart(2, '0')}`;
   const openTasks = tasks.filter(
@@ -43,7 +57,12 @@ export function Overview({ clients, team, tasks, activities, onNavigate }: Overv
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="eyebrow">
-            {todayDate.toLocaleDateString('en-US', { weekday: 'long' })} · {today}
+            {todayDate.toLocaleDateString('en-US', { weekday: 'long' })} ·{' '}
+            {todayDate.toLocaleDateString('en-US', {
+              month: 'long',
+              day: 'numeric',
+              year: 'numeric',
+            })}
           </p>
           <h1 className="mt-3 font-display text-3xl font-semibold sm:text-4xl">{greeting}.</h1>
           <p className="mt-2 max-w-xl text-sm text-muted-foreground">
@@ -124,6 +143,28 @@ export function Overview({ clients, team, tasks, activities, onNavigate }: Overv
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground">Task status</span>
               <span className="font-medium">{tasks.length} total</span>
+            </div>
+            <div className="mt-3 flex h-2 overflow-hidden bg-muted" aria-label="Task status overview">
+              {taskStatusOptions.map((status) => (
+                <span
+                  key={status}
+                  className={`h-full ${taskStatusColors[status]}`}
+                  style={{
+                    width: `${tasks.length ? (tasks.filter((task) => task.status === status).length / tasks.length) * 100 : 0}%`,
+                  }}
+                />
+              ))}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2">
+              {taskStatusOptions.map((status) => (
+                <span
+                  key={status}
+                  className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground"
+                >
+                  <span className={`h-1.5 w-1.5 rounded-full ${taskStatusColors[status]}`} />
+                  {taskStatusLabels[status]}
+                </span>
+              ))}
             </div>
           </div>
         </section>
