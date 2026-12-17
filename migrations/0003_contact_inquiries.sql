@@ -27,3 +27,11 @@ CREATE POLICY "contact_inquiries_select_authenticated"
   FOR SELECT
   TO authenticated
   USING (true);
+
+-- Allow authenticated users (team) to mark inquiries as contacted
+CREATE POLICY "contact_inquiries_update_authenticated"
+  ON public.contact_inquiries
+  FOR UPDATE
+  TO authenticated
+  USING (true)
+  WITH CHECK (true);
