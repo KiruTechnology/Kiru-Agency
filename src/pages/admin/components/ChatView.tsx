@@ -615,7 +615,7 @@ export function ChatView({
             <DialogTitle>Start Direct Message</DialogTitle>
             <DialogDescription>Select a user to start a private conversation.</DialogDescription>
           </DialogHeader>
-          <DialogContent className="p-6 space-y-4">
+          <div className="p-6 space-y-4">
             <FormField label="Select User">
               <Select value={dmUserId} onValueChange={setDmUserId} disabled={!canCreate}>
                 <SelectTrigger>
@@ -632,18 +632,19 @@ export function ChatView({
                 </SelectContent>
               </Select>
             </FormField>
-          </DialogContent>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setCreateDmOpen(false)}>
+          </div>
+          <DialogFooter className="flex flex-col gap-2">
+            <Button type="button" variant="outline" onClick={() => setCreateDmOpen(false)} className="w-full">
               Cancel
             </Button>
             <Button
               type="button"
+              variant="hero"
+              className="w-full bg-gold text-navy-deep hover:bg-gold-deep"
               onClick={handleCreateDm}
               disabled={!dmUserId || !canCreate}
-              className="bg-gold text-navy-deep hover:bg-gold-deep"
             >
-              Create DM
+              {!dmUserId ? 'Select a user' : 'Create DM'}
             </Button>
           </DialogFooter>
         </DialogContent>
