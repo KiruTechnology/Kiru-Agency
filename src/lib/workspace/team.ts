@@ -22,13 +22,14 @@ export async function listProfilesWithoutRole(): Promise<{
   const { data: rolesData, error: rolesError } = await supabase
     .from("user_roles")
     .select("user_id");
-
+console.log("Assigne Roles USERID", data)
  
   throwOnError(rolesError);
 
   const excludedIds = Array.from(
     new Set((rolesData ?? []).map((r) => r.user_id).filter(Boolean))
   );
+        console.log("Should be same as the prev log", excludedIds)
 
   let query = supabase
     .from("profiles")
@@ -36,13 +37,14 @@ export async function listProfilesWithoutRole(): Promise<{
     .order("created_at", { ascending: false });
 
   if (excludedIds.length > 0) {
+            console.log("There are some already assigned roles", excludedIds)
     const quotedList = `(${excludedIds.map((id) => `"${id}"`).join(",")})`;
     query = query.not("user_id", "in", quotedList);
   }
 
   const { data: profiles, error } = await query;
   throwOnError(error);
-
+        console.log("NON assigned", data)
   return (profiles ?? []).map((p) => ({
     user_id: p.user_id,
     full_name: p.full_name,
