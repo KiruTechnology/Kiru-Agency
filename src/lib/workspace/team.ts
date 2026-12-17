@@ -14,6 +14,25 @@ export async function assignWorkspaceRole(input: {
   return data;
 }
 
+export async function changeWorkspaceRole(input: {
+  userId: string;
+  role: "admin" | "manager" | "staff";
+}) {
+  // Remove any existing roles for this user, then assign the new one
+  const { error: deleteError } = await supabase
+    .from("user_roles")
+    .delete()
+    .eq("user_id", input.userId);
+  if (deleteError) throw deleteError;
+
+  const { data, error } = await supabase.from("user_roles").insert({
+    user_id: input.userId,
+    role: input.role,
+  }).select("user_id, role").single();
+  throwOnError(error);
+  return data;
+}
+
 export async function listProfilesWithoutRole(): Promise<{
   user_id: string;
   email: string | null;
