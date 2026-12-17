@@ -71,6 +71,7 @@ import type {
 } from '@/components/admin/adminData';
 
 import { Input, Button } from '@/components/ui';
+import { SkeletonLoader } from '@/components/SkeletonLoader';
 
 export default function Admin() {
   // ============ Page metadata ============
@@ -180,10 +181,11 @@ export default function Admin() {
 
   const navNotificationCounts: Record<string, number> = {
     chat: unreadCount,
-    clients: pendingClientCount,
+    'active-clients': 0,
     'pending-clients': pendingClientCount,
     team: teamUnreadCount,
-    projects: projectsWithUpdates,
+    'all-projects': projectsWithUpdates,
+    tasks: 0,
     visitors: newVisitorCount,
   };
 
@@ -488,9 +490,7 @@ export default function Admin() {
   // ============ Render ============
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gold"></div>
-      </div>
+      <SkeletonLoader label="Loading your workspace" size="page" showLogo />
     );
   }
 
@@ -627,7 +627,7 @@ export default function Admin() {
               onNavigate={selectSection}
             />
           )}
-          {activeSection === 'clients' && (
+          {activeSection === 'active-clients' && (
             <ClientsView
               clients={clients}
               canManage={canManage}
@@ -637,7 +637,7 @@ export default function Admin() {
               search={search}
             />
           )}
-          {activeSection === 'projects' && (
+          {activeSection === 'all-projects' && (
             <ProjectsView
               projects={projects}
               clients={clients}

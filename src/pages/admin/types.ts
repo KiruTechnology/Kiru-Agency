@@ -1,8 +1,10 @@
 export type AdminSection =
   | 'overview'
   | 'clients'
+  | 'active-clients'
   | 'pending-clients'
   | 'projects'
+  | 'all-projects'
   | 'team'
   | 'tasks'
   | 'calendar'
@@ -25,7 +27,7 @@ export const ADMIN_NAVIGATION: AdminNavigationItem[] = [
     label: 'Clients',
     icon: 'Building2',
     children: [
-      { id: 'clients', label: 'Active', icon: 'User' },
+      { id: 'active-clients', label: 'Active', icon: 'User' },
       { id: 'pending-clients', label: 'Pending', icon: 'UserPlus' },
     ],
   },
@@ -34,7 +36,7 @@ export const ADMIN_NAVIGATION: AdminNavigationItem[] = [
     label: 'Projects',
     icon: 'FolderKanban',
     children: [
-      { id: 'projects', label: 'All Projects', icon: 'FolderKanban' },
+      { id: 'all-projects', label: 'All Projects', icon: 'FolderKanban' },
       { id: 'tasks', label: 'Tasks', icon: 'ListTodo' },
     ],
   },
