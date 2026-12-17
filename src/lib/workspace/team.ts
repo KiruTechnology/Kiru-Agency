@@ -1,3 +1,16 @@
+export async function assignWorkspaceRole(input: {
+  userId: string;
+  role: "admin" | "manager" | "staff";
+}) {
+
+  const { data, error } = await supabase.from("user_roles").insert({
+    user_id: input.userId,
+    role: input.role,
+  }).select("user_id").single();
+  throwOnError(error);
+  return data;
+}
+
 export async function listProfilesWithoutRole(): Promise<{
   user_id: string;
   email: string | null;
@@ -67,34 +80,20 @@ export async function updateWorkspaceTeamProfile(input: {
 }
     
 export async function getWorkspaceUsers(): Promise<{
-
   user_id: string;
-
   email: string;
-
   full_name: string | null;
-
   role: string;
-
 }[]> {
 
   const { data, error } = await supabase.rpc("get_workspace_directory");
-
   throwOnError(error);
-
- 
-
+        
   return (data || []).map((d: any) => ({
-
     user_id: d.user_id,
-
     email: d.email,
-
     full_name: d.full_name,
-
     role: d.role,
-
   }));
-
 }
 
