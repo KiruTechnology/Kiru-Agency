@@ -64,6 +64,11 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import {
+  Tooltip,
+  TooltipTrigger,
+  TooltipContent,
+} from '@/components/ui/tooltip';
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -311,26 +316,36 @@ export function ChatView({
             <div className="flex gap-1">
               {canCreate && (
                 <>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => setCreateGroupOpen(true)}
-                    aria-label="Start a group conversation"
-                  >
-                    <Users className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => setCreateDmOpen(true)}
-                    aria-label="Start a direct message"
-                  >
-                    <UserPlus className="h-4 w-4" />
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => setCreateGroupOpen(true)}
+                        aria-label="Start a group conversation"
+                      >
+                        <Users className="h-4 w-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Create Group</TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => setCreateDmOpen(true)}
+                        aria-label="Start a direct message"
+                      >
+                        <UserPlus className="h-4 w-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Start DM</TooltipContent>
+                  </Tooltip>
                 </>
               )}
             </div>
@@ -430,27 +445,36 @@ export function ChatView({
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8"
-                  onClick={manualReload}
-                  title={autoReloadEnabled ? 'Disable auto-reload (7s)' : 'Enable auto-reload (7s)'}
-                >
-                  <RefreshCw className={`h-4 w-4 ${autoReloadEnabled ? 'animate-spin' : ''}`} />
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      onClick={manualReload}
+                    >
+                      <RefreshCw className={`h-4 w-4 ${autoReloadEnabled ? 'animate-spin' : ''}`} />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>{autoReloadEnabled ? 'Disable auto-reload (7s)' : 'Enable auto-reload (7s)'}</TooltipContent>
+                </Tooltip>
                 {canManageGroup && (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8"
-                    onClick={() => setGroupSettingsOpen(true)}
-                    aria-label="Group settings"
-                  >
-                    <Users className="h-4 w-4" />
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        onClick={() => setGroupSettingsOpen(true)}
+                        aria-label="Group settings"
+                      >
+                        <Users className="h-4 w-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Group Settings</TooltipContent>
+                  </Tooltip>
                 )}
                 <Badge variant="outline" className="hidden shrink-0 sm:inline-flex">
                   {selected.is_dm ? 'Direct Message' : 'Group'}
@@ -521,15 +545,20 @@ export function ChatView({
                 className="h-10 flex-1"
                 disabled={!draft.trim()}
               />
-              <Button
-                type="submit"
-                size="icon"
-                className="h-10 w-10 shrink-0"
-                disabled={!draft.trim()}
-                aria-label="Send message"
-              >
-                <Send className="h-4 w-4" />
-              </Button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    type="submit"
+                    size="icon"
+                    className="h-10 w-10 shrink-0"
+                    disabled={!draft.trim()}
+                    aria-label="Send message"
+                  >
+                    <Send className="h-4 w-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Send message</TooltipContent>
+              </Tooltip>
             </form>
           </div>
         ) : (
@@ -550,7 +579,7 @@ export function ChatView({
               Select members for the new group. You will be added automatically.
             </DialogDescription>
           </DialogHeader>
-          <DialogContent className="p-6 space-y-4">
+          <div className="p-6 space-y-4">
             <GroupMemberSelector
               users={workspaceUsers}
               selectedIds={groupMembers}
@@ -559,18 +588,19 @@ export function ChatView({
               excludeSelf={true}
               currentUserId={userId}
             />
-          </DialogContent>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setCreateGroupOpen(false)}>
+          </div>
+          <DialogFooter className="flex flex-col gap-2">
+            <Button type="button" variant="outline" onClick={() => setCreateGroupOpen(false)} className="w-full">
               Cancel
             </Button>
             <Button
               type="button"
+              variant="hero"
+              className="w-full bg-gold text-navy-deep hover:bg-gold-deep"
               onClick={handleCreateGroup}
               disabled={groupMembers.length === 0}
-              className="bg-gold text-navy-deep hover:bg-gold-deep"
             >
-              Create Group
+              {groupMembers.length === 0 ? 'Select members' : 'Create Group'}
             </Button>
           </DialogFooter>
         </DialogContent>
