@@ -152,14 +152,17 @@ function TeamProfileDialog({
   );
 }
 
+type Role = 'admin' | 'manager' | 'staff';
+
 type TeamViewProps = {
   team: TeamMember[];
   pendingMembers: { user_id: string; email: string | null; full_name: string | null }[];
   canManage: boolean;
+  currentUserRole?: Role; // pass this if managers can edit profiles, while only admins change roles
   currentUserId: string;
   onUpdate: (input: { userId: string; fullName: string; jobTitle: string }) => Promise<boolean>;
-  onAssign?: (userId: string, role: 'admin' | 'manager' | 'staff') => Promise<boolean>;
-  onChangeRole?: (userId: string, role: 'admin' | 'manager' | 'staff') => Promise<boolean>;
+  onAssign?: (userId: string, role: Role) => Promise<boolean>;
+  onChangeRole?: (userId: string, role: Role) => Promise<boolean>;
   search: string;
 };
 
@@ -167,34 +170,28 @@ export function TeamView({
   team,
   pendingMembers,
   canManage,
+  currentUserRole,
   currentUserId,
   onUpdate,
   onAssign,
   onChangeRole,
   search,
 }: TeamViewProps) {
+  const isCurrentUserAdmin = currentUserRole ? currentUserRole === 'admin' : canManage;
+
   const [changeRoleLoading, setChangeRoleLoading] = useState<Record<string, boolean>>({});
-  // Per-member role state — each pending member has their own selected role
-  const [pendingRoles, setPendingRoles] = useState<Record<string, 'admin' | 'manager' | 'staff'>>(
-    {},
-  );
-  // Password confirmation state for role changes
+  const [pendingRoles, setPendingRoles] = useState<Record<string, Role>>({});
   const [showPasswordConfirm, setShowPasswordConfirm] = useState(false);
   const [pendingRoleChange, setPendingRoleChange] = useState<{
     userId: string;
-    role: 'admin' | 'manager' | 'staff';
+    role: Role;
   } | null>(null);
 
-  const getPendingRole = (userId: string) => pendingRoles[userId] ?? 'staff';
-
-  const setPendingRole = (userId: string, value: 'admin' | 'manager' | 'staff') => {
+  const getPendingRole = (userId: string): Role => pendingRoles[userId] ?? 'staff';
+  const setPendingRole = (userId: string, value: Role) => {
     setPendingRoles((prev) => ({ ...prev, [userId]: value }));
   };
 
-  // Count existing admins in the team to prevent locking out the workspace
-  const adminCount = team.filter((person) => person.role === 'admin').length;
-
-  // Filter team members by search query (name, title, email, role)
   const filtered = team.filter((person) =>
     `${person.name} ${person.title} ${person.email} ${person.role}`
       .toLowerCase()
@@ -211,8 +208,8 @@ export function TeamView({
       </div>
 
       {/* ========================================================================
-          PENDING WORKSPACE ACCESS SECTION
-          ======================================================================== */}
+           PENDING WORKSPACE ACCESS SECTION
+           ======================================================================== */}
       {pendingMembers.length > 0 && canManage && onAssign && (
         <section className="border border-navy/20 bg-navy/20 p-5 rounded-lg">
           <h2 className="text-sm font-semibold uppercase tracking-wider text-gold-deep mb-4">
@@ -247,8 +244,6 @@ export function TeamView({
                     <SelectContent>
                       <SelectItem value="staff">Staff</SelectItem>
                       <SelectItem value="manager">Manager</SelectItem>
-                      {/* Only one admin exists — show Admin option only if no admin exists yet */}
-                      {adminCount === 0 && <SelectItem value="admin">Admin</SelectItem>}
                     </SelectContent>
                   </Select>
                   <Button
@@ -268,115 +263,113 @@ export function TeamView({
       )}
 
       {/* ========================================================================
-          TEAM MEMBER CARDS
-          ======================================================================== */}
+         TEAM MEMBER CARDS
+        ======================================================================== */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {filtered.map((member) => (
-          <section key={member.id} className="border border-border bg-card p-5">
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-3">
-                <PersonAvatar
-                  name={member.name}
-                  initials={member.initials}
-                  tone={member.tone}
-                  size="lg"
-                />
-                <div>
-                  <h2 className="font-medium">{member.name}</h2>
-                  <p className="mt-1 text-xs text-muted-foreground">{member.title}</p>
+        {filtered.map((member) => {
+          const isSelfAdmin = member.id === currentUserId && member.role === 'admin';
+          const canChangeThisMemberRole =
+            isCurrentUserAdmin && Boolean(onChangeRole) && !isSelfAdmin;
+
+          return (
+            <section key={member.id} className="border border-border bg-card p-5">
+              <div className="flex items-start justify-between">
+                <div className="flex items-center gap-3">
+                  <PersonAvatar
+                    name={member.name}
+                    initials={member.initials}
+                    tone={member.tone}
+                    size="lg"
+                  />
+                  <div>
+                    <h2 className="font-medium">{member.name}</h2>
+                    <p className="mt-1 text-xs text-muted-foreground">{member.title}</p>
+                  </div>
                 </div>
+                {canManage && <TeamProfileDialog member={member} onSave={onUpdate} />}
               </div>
-              {canManage && <TeamProfileDialog member={member} onSave={onUpdate} />}
-            </div>
-            <div className="mt-5 flex items-center justify-between border-t border-border pt-4">
-              <span className="text-xs text-muted-foreground">Workspace role</span>
-              {canManage && onChangeRole ? (
-                <div className="flex items-center gap-2">
-                  {/* Rule: Admin can never change their own role */}
-                  <Select
-                    value={member.role as 'admin' | 'manager' | 'staff'}
-                    onValueChange={(value) => {
-                      if (value === 'admin' || value === 'manager' || value === 'staff') {
-                        // Require password confirmation before changing role
+
+              <div className="mt-5 flex items-center justify-between border-t border-border pt-4">
+                <span className="text-xs text-muted-foreground">Workspace role</span>
+                {canChangeThisMemberRole ? (
+                  <div className="flex items-center gap-2">
+                    <Select
+                      value={member.role as Role}
+                      onValueChange={(value) => {
+                        if (value !== 'admin' && value !== 'manager' && value !== 'staff') return;
+                        if (value === member.role) return;
+                        if (isSelfAdmin) return;
+
                         setPendingRoleChange({ userId: member.id, role: value });
                         setShowPasswordConfirm(true);
-                      }
-                    }}
-                    disabled={
-                      changeRoleLoading[member.id] ||
-                      (member.id === currentUserId && member.role === 'admin')
-                    }
-                  >
-                    <SelectTrigger className="w-[140px] border-navy/30">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="staff">Staff</SelectItem>
-                      <SelectItem value="manager">Manager</SelectItem>
-                      {/* Admin option always visible — backend enforces single-admin rule */}
-                      <SelectItem value="admin">Admin</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  {changeRoleLoading[member.id] && (
-                    <button className="h-7 w-7 p-0 flex items-center justify-center rounded">
-                      <svg
-                        className="animate-spin h-4 w-4 text-muted-foreground"
-                        xmlns="http://www.w3.org/2000/svg"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                      >
-                        <circle
-                          className="opacity-25"
-                          cx="12"
-                          cy="12"
-                          r="10"
-                          stroke="currentColor"
-                          strokeWidth="4"
-                        ></circle>
-                        <path
-                          className="opacity-75"
-                          fill="currentColor"
-                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                        ></path>
-                      </svg>
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <Badge variant="secondary" className="rounded-sm">
-                  {member.role}
-                </Badge>
-              )}
-            </div>
-            <div className="mt-3 flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">Account status</span>
-              <span className="inline-flex items-center gap-2 text-xs">
-                <span
-                  className={`h-2 w-2 rounded-full ${member.status === 'Active' ? 'bg-status-complete' : member.status === 'Inactive' ? 'bg-muted-foreground/40' : 'bg-status-pending'}`}
-                />
-                {member.status}
-              </span>
-            </div>
-            <div className="mt-3 flex items-center justify-between">
-              <span className="text-xs text-muted-foreground">Open tasks</span>
-              <span className="text-sm font-medium tabular-nums">{member.tasks}</span>
-            </div>
-            <a
-              className="mt-4 block truncate border-t border-border pt-4 text-xs text-muted-foreground hover:text-primary"
-              href={`mailto:${member.email}`}
-            >
-              {member.email}
-            </a>
-          </section>
-        ))}
-        {!filtered.length && (
-          <EmptyState
-            title="No teammates found"
-            description="Try searching by name, role, or email."
-          />
-        )}
+                      }}
+                      disabled={Boolean(changeRoleLoading[member.id]) || isSelfAdmin}
+                    >
+                      <SelectTrigger className="w-[140px] border-navy/30">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="staff">Staff</SelectItem>
+                        <SelectItem value="manager">Manager</SelectItem>
+                        <SelectItem value="admin">Admin</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    {changeRoleLoading[member.id] && (
+                      <button className="h-7 w-7 p-0 flex items-center justify-center rounded">
+                        <svg
+                          className="animate-spin h-4 w-4 text-muted-foreground"
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                        >
+                          <circle
+                            className="opacity-25"
+                            cx="12"
+                            cy="12"
+                            r="10"
+                            stroke="currentColor"
+                            strokeWidth="4"
+                          ></circle>
+                          <path
+                            className="opacity-75"
+                            fill="currentColor"
+                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                          ></path>
+                        </svg>
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <Badge variant="secondary" className="rounded-sm">
+                    {member.role}
+                  </Badge>
+                )}
+              </div>
+              <div className="mt-3 flex items-center justify-between">
+                <span className="text-xs text-muted-foreground">Account status</span>
+                <span className="inline-flex items-center gap-2 text-xs">
+                  <span
+                    className={`h-2 w-2 rounded-full ${member.status === 'Active' ? 'bg-status-complete' : member.status === 'Inactive' ? 'bg-muted-foreground/40' : 'bg-status-pending'}`}
+                  />
+                  {member.status}
+                </span>
+              </div>
+              <div className="mt-3 flex items-center justify-between">
+                <span className="text-xs text-muted-foreground">Open tasks</span>
+                <span className="text-sm font-medium tabular-nums">{member.tasks}</span>
+              </div>
+              <a
+                className="mt-4 block truncate border-t border-border pt-4 text-xs text-muted-foreground hover:text-primary"
+                href={`mailto:${member.email}`}
+              >
+                {member.email}
+              </a>
+            </section>
+          );
+        })}
       </div>
-      {showPasswordConfirm && pendingRoleChange && (
+
+      {showPasswordConfirm && pendingRoleChange && onChangeRole && (
         <PasswordConfirmDialog
           onConfirm={async () => {
             const { userId, role } = pendingRoleChange;

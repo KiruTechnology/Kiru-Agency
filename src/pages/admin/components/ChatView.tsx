@@ -444,10 +444,11 @@ export function ChatView({
             ======================================================================== */}
         {selected ? (
           <div className="flex h-full min-w-0 flex-col">
-            <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5 shrink-0">
+            {/* Fixed Header */}
+            <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5 shrink-0 sticky top-0 z-10 bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60">
               <div className="flex min-w-0 items-center gap-3">
                 <span
-                  className={`grid h-9 w-9 shrink-0 place-items-center text-[10px] font-semibold ${selected.is_admin_only ? 'bg-gold/20 text-gold-deep' : 'bg-primary/10 text-primary'}`}
+                  className={`grid h-9 w-9 shrink-0 place-items-center text-[11px] font-semibold ${selected.is_admin_only ? 'bg-gold/20 text-gold-deep' : 'bg-primary/10 text-primary'}`}
                 >
                   {selected.initials}
                 </span>
@@ -498,7 +499,9 @@ export function ChatView({
                 </Badge>
               </div>
             </div>
-            <div className="flex-1 overflow-y-auto bg-muted/20 px-4 py-5 sm:px-6 shrink-0">
+
+            {/* Scrollable Message Area */}
+            <div className="flex-1 overflow-y-auto bg-muted/20 px-4 py-5 sm:px-6 min-h-0">
               <div className="mx-auto w-fit border border-border bg-card px-3 py-1.5 text-[10px] text-muted-foreground">
                 Messages
               </div>
@@ -557,9 +560,11 @@ export function ChatView({
                 <div ref={messagesEndRef} className="h-[1px]" />
               </div>
             </div>
+
+            {/* Fixed Input Form at Bottom */}
             <form
               onSubmit={sendMessage}
-              className="flex items-center gap-2 border-t border-border bg-card p-3 sm:p-4"
+              className="flex items-center gap-2 border-t border-border bg-card p-3 sm:p-4 shrink-0"
             >
               <Input
                 aria-label="Write a message"

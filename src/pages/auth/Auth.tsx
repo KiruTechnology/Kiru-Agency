@@ -300,6 +300,7 @@ export default function Auth() {
         user_id: signUpData.user?.id ?? null,
         full_name: fullName.trim(),
         status: "pending_confirmation",
+        added_via_signup: true,
       });
       if (insertError) throw insertError;
 
