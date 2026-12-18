@@ -78,16 +78,24 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { EmptyState, PersonAvatar, FormField } from '@/pages/admin/components/ui';
+import {
+  EmptyState,
+  PersonAvatar,
+  FormField,
+  PasswordConfirmDialog,
+} from '@/pages/admin/components/ui';
 import type { TeamMember } from '@/components/admin/adminData';
 
 function TeamProfileDialog({
   member,
   onSave,
+  isSaving = false,
 }: {
   member: TeamMember;
   onSave: (input: { userId: string; fullName: string; jobTitle: string }) => Promise<boolean>;
+  isSaving?: boolean;
 }) {
+  const [saving, setSaving] = useState(false);
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -114,12 +122,17 @@ function TeamProfileDialog({
             event.preventDefault();
             const form = event.currentTarget;
             const values = new FormData(form);
-            const saved = await onSave({
-              userId: member.id,
-              fullName: String(values.get('fullName')).trim(),
-              jobTitle: String(values.get('jobTitle')).trim(),
-            });
-            if (saved) form.reset();
+            setSaving(true);
+            try {
+              const saved = await onSave({
+                userId: member.id,
+                fullName: String(values.get('fullName')).trim(),
+                jobTitle: String(values.get('jobTitle')).trim(),
+              });
+              if (saved) form.reset();
+            } finally {
+              setSaving(false);
+            }
           }}
         >
           <FormField label="Full name">
@@ -129,7 +142,9 @@ function TeamProfileDialog({
             <Input name="jobTitle" defaultValue={member.title} maxLength={120} />
           </FormField>
           <DialogFooter>
-            <Button type="submit">Save profile</Button>
+            <Button type="submit" disabled={saving || isSaving}>
+              {saving || isSaving ? 'Saving profile…' : 'Save profile'}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -163,6 +178,12 @@ export function TeamView({
   const [pendingRoles, setPendingRoles] = useState<Record<string, 'admin' | 'manager' | 'staff'>>(
     {},
   );
+  // Password confirmation state for role changes
+  const [showPasswordConfirm, setShowPasswordConfirm] = useState(false);
+  const [pendingRoleChange, setPendingRoleChange] = useState<{
+    userId: string;
+    role: 'admin' | 'manager' | 'staff';
+  } | null>(null);
 
   const getPendingRole = (userId: string) => pendingRoles[userId] ?? 'staff';
 
@@ -172,9 +193,6 @@ export function TeamView({
 
   // Count existing admins in the team to prevent locking out the workspace
   const adminCount = team.filter((person) => person.role === 'admin').length;
-
-  // Rule: Only one admin exists — Admin option only shown if no admin exists yet
-  const canShowAdmin = adminCount === 0;
 
   // Filter team members by search query (name, title, email, role)
   const filtered = team.filter((person) =>
@@ -230,9 +248,7 @@ export function TeamView({
                       <SelectItem value="staff">Staff</SelectItem>
                       <SelectItem value="manager">Manager</SelectItem>
                       {/* Only one admin exists — show Admin option only if no admin exists yet */}
-                      {adminCount === 0 && (
-                        <SelectItem value="admin">Admin</SelectItem>
-                      )}
+                      {adminCount === 0 && <SelectItem value="admin">Admin</SelectItem>}
                     </SelectContent>
                   </Select>
                   <Button
@@ -281,10 +297,15 @@ export function TeamView({
                     value={member.role as 'admin' | 'manager' | 'staff'}
                     onValueChange={(value) => {
                       if (value === 'admin' || value === 'manager' || value === 'staff') {
-                        void onChangeRole(member.id, value);
+                        // Require password confirmation before changing role
+                        setPendingRoleChange({ userId: member.id, role: value });
+                        setShowPasswordConfirm(true);
                       }
                     }}
-                    disabled={changeRoleLoading[member.id] || (member.id === currentUserId && member.role === 'admin')}
+                    disabled={
+                      changeRoleLoading[member.id] ||
+                      (member.id === currentUserId && member.role === 'admin')
+                    }
                   >
                     <SelectTrigger className="w-[140px] border-navy/30">
                       <SelectValue />
@@ -292,10 +313,8 @@ export function TeamView({
                     <SelectContent>
                       <SelectItem value="staff">Staff</SelectItem>
                       <SelectItem value="manager">Manager</SelectItem>
-                      {/* Rule: Only one admin exists — Admin option only if no admin exists yet */}
-                      {canShowAdmin && (
-                        <SelectItem value="admin">Admin</SelectItem>
-                      )}
+                      {/* Admin option always visible — backend enforces single-admin rule */}
+                      <SelectItem value="admin">Admin</SelectItem>
                     </SelectContent>
                   </Select>
                   {changeRoleLoading[member.id] && (
@@ -357,6 +376,31 @@ export function TeamView({
           />
         )}
       </div>
+      {showPasswordConfirm && pendingRoleChange && (
+        <PasswordConfirmDialog
+          onConfirm={async () => {
+            const { userId, role } = pendingRoleChange;
+            setChangeRoleLoading((prev) => ({ ...prev, [userId]: true }));
+            try {
+              await onChangeRole(userId, role);
+            } finally {
+              setChangeRoleLoading((prev) => {
+                const next = { ...prev };
+                delete next[userId];
+                return next;
+              });
+              setShowPasswordConfirm(false);
+              setPendingRoleChange(null);
+            }
+          }}
+          onClose={() => {
+            setShowPasswordConfirm(false);
+            setPendingRoleChange(null);
+          }}
+          title="Confirm Password"
+          description="Enter your password to confirm this role change."
+        />
+      )}
     </div>
   );
 }

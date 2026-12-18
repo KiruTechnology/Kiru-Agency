@@ -284,27 +284,37 @@ export default function Admin() {
     }
   };
 
-  const addClient = (
-    client: Omit<ClientRecord, 'id' | 'initials' | 'tone' | 'projects' | 'linkedAccount'>,
-  ) =>
-    mutate(async () => {
-      if (!user) throw new Error('Sign in to add a client.');
-      await createWorkspaceClient(client, user.id);
-    });
+  // ============ Action loading states (for submit button feedback) ============
+  const [creatingProject, setCreatingProject] = useState(false);
+  const [creatingTask, setCreatingTask] = useState(false);
+  const [savingActivity, setSavingActivity] = useState(false);
+  const [showPaymentConfirm, setShowPaymentConfirm] = useState(false);
+  const [pendingPayment, setPendingPayment] = useState<{
+    projectId: string;
+    amount: number;
+    paymentDate: string;
+    paymentMethod: string;
+    reference: string | null;
+    notes: string | null;
+    recordedBy: string;
+  } | null>(null);
 
-  const linkClientAccount = (clientId: string, email: string) =>
-    mutate(() => linkWorkspaceClientAccount(clientId, email));
-
-  const addProject = (project: {
+  const addProject = async (project: {
     clientId: string;
     name: string;
     description: string;
     dueDate: string | null;
-  }) =>
-    mutate(async () => {
-      if (!user) throw new Error('Sign in to create a project.');
-      await createWorkspaceProject(project, user.id);
-    });
+  }) => {
+    setCreatingProject(true);
+    try {
+      await mutate(async () => {
+        if (!user) throw new Error('Sign in to create a project.');
+        await createWorkspaceProject(project, user.id);
+      });
+    } finally {
+      setCreatingProject(false);
+    }
+  };
 
   const addRequirement = (request: {
     projectId: string;
@@ -315,6 +325,40 @@ export default function Admin() {
     mutate(async () => {
       if (!user) throw new Error('Sign in to add a requirement.');
       await createWorkspaceRequirement(request, user.id);
+    });
+
+  const addTask = async (task: Omit<TaskRecord, 'id'>) => {
+    setCreatingTask(true);
+    try {
+      await mutate(async () => {
+        if (!user) throw new Error('Sign in to create a task.');
+        await createWorkspaceTask(task, user.id);
+      });
+    } finally {
+      setCreatingTask(false);
+    }
+  };
+
+  const addActivity = async (activity: Omit<ActivityRecord, 'id'>) => {
+    setSavingActivity(true);
+    try {
+      await mutate(async () => {
+        if (!user) throw new Error('Sign in to schedule an activity.');
+        await createWorkspaceActivity(activity, user.id);
+      });
+    } finally {
+      setSavingActivity(false);
+    }
+  };
+  const linkClientAccount = (clientId: string, email: string) =>
+    mutate(() => linkWorkspaceClientAccount(clientId, email));
+
+  const addClient = (
+    client: Omit<ClientRecord, 'id' | 'initials' | 'tone' | 'projects' | 'linkedAccount'>,
+  ) =>
+    mutate(async () => {
+      if (!user) throw new Error('Sign in to add a client.');
+      await createWorkspaceClient(client, user.id);
     });
 
   const changeProjectProgress = (projectId: string, progress: number) =>
@@ -329,20 +373,8 @@ export default function Admin() {
   const changeRole = (userId: string, role: 'admin' | 'manager' | 'staff') =>
     mutate(() => changeWorkspaceRole({ userId, role, currentUserId: user?.id || '' }));
 
-  const addTask = (task: Omit<TaskRecord, 'id'>) =>
-    mutate(async () => {
-      if (!user) throw new Error('Sign in to create a task.');
-      await createWorkspaceTask(task, user.id);
-    });
-
   const changeTaskStatus = (id: string, status: TaskRecord['status']) =>
     mutate(() => updateWorkspaceTaskStatus(id, status));
-
-  const addActivity = (activity: Omit<ActivityRecord, 'id'>) =>
-    mutate(async () => {
-      if (!user) throw new Error('Sign in to schedule an activity.');
-      await createWorkspaceActivity(activity, user.id);
-    });
 
   const updateMeetingStatus = (requestId: string, status: 'approved' | 'declined') =>
     mutate(() => updateClientMeetingRequest(requestId, status));
@@ -495,23 +527,32 @@ export default function Admin() {
     notes: string | null;
     recordedBy: string;
   }) => {
+    // Require password confirmation before recording payment
+    setPendingPayment(input);
+    setShowPaymentConfirm(true);
+  };
+
+  const confirmRecordPayment = async () => {
+    if (!pendingPayment) return;
+    setShowPaymentConfirm(false);
+    setPendingPayment(null);
     await mutate(async () => {
-      const { error } = await createProjectPayment(input);
+      const { error } = await createProjectPayment(pendingPayment);
       if (error) throw error;
 
       const { data: project } = await supabase
         .from('projects')
         .select('paid_amount, budget_amount')
-        .eq('id', input.projectId)
+        .eq('id', pendingPayment.projectId)
         .single();
       if (project) {
-        const newPaid = Number(project.paid_amount || 0) + input.amount;
+        const newPaid = Number(project.paid_amount || 0) + pendingPayment.amount;
         const budget = Number(project.budget_amount || 0);
         const remaining = Math.max(budget - newPaid, 0);
         await supabase
           .from('projects')
           .update({ paid_amount: newPaid, remaining_amount: remaining })
-          .eq('id', input.projectId);
+          .eq('id', pendingPayment.projectId);
       }
     });
   };
@@ -679,6 +720,7 @@ export default function Admin() {
               clients={clients}
               requests={projectRequests}
               canManage={canManage}
+              isCreatingProject={creatingProject}
               onCreate={addProject}
               onCreateRequirement={addRequirement}
               onProgressChange={changeProjectProgress}
@@ -702,6 +744,7 @@ export default function Admin() {
               team={team}
               projects={projects}
               canManage={canManage}
+              isCreatingTask={creatingTask}
               onSave={addTask}
               onStatusChange={changeTaskStatus}
               search={search}
@@ -713,6 +756,7 @@ export default function Admin() {
               clients={clients}
               meetingRequests={meetingRequests}
               canManage={canManage}
+              isSavingActivity={savingActivity}
               onSave={addActivity}
               onMeetingStatus={updateMeetingStatus}
             />
@@ -766,6 +810,17 @@ export default function Admin() {
               canManage={canManage}
               userId={user?.id || ''}
               onRecordPayment={recordProjectPayment}
+            />
+          )}
+          {showPaymentConfirm && (
+            <PasswordConfirmDialog
+              onConfirm={confirmRecordPayment}
+              onClose={() => {
+                setShowPaymentConfirm(false);
+                setPendingPayment(null);
+              }}
+              title="Confirm Password"
+              description="Enter your password to confirm recording this payment."
             />
           )}
           <p className="mt-8 border-t border-border pt-4 text-center text-[10px] text-muted-foreground">

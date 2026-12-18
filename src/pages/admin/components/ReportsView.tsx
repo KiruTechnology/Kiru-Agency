@@ -322,7 +322,7 @@ export function ReportsView({
                 onClick={handleGenerate}
                 disabled={isGenerating}
               >
-                {isGenerating ? 'Generating…' : 'Generate Report'}
+                {isGenerating ? 'Getting your report…' : 'Generate Report'}
               </Button>
             </div>
           </div>
@@ -390,7 +390,7 @@ export function ReportsView({
               {Object.entries(latestReport?.summary ?? {}).map(([key, val]) => (
                 <div key={key} className="flex justify-between">
                   <span className="text-muted-foreground">{key}</span>
-                  <span className="text-primary-foreground font-medium">
+                  <span className="text-navy font-medium">
                     {formatExportValue(val)}
                   </span>
                 </div>

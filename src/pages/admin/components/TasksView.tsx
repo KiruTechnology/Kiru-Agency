@@ -33,6 +33,7 @@ type TasksViewProps = {
   team: TeamMember[];
   projects: ProjectRecord[];
   canManage: boolean;
+  isCreatingTask?: boolean;
   onSave: (task: Omit<TaskRecord, 'id'>) => Promise<boolean>;
   onStatusChange: (id: string, status: TaskStatus) => void;
   search: string;
@@ -51,10 +52,12 @@ function TaskDialog({
   team,
   projects,
   onSave,
+  isCreating = false,
 }: {
   team: TeamMember[];
   projects: ProjectRecord[];
   onSave: (task: Omit<TaskRecord, 'id'>) => Promise<boolean>;
+  isCreating?: boolean;
 }) {
   return (
     <Dialog>
@@ -152,7 +155,9 @@ function TaskDialog({
               <Input name="dueDate" type="date" defaultValue={dateOffset(2)} required />
             </FormField>
             <DialogFooter>
-              <Button type="submit">Create task</Button>
+              <Button type="submit" disabled={isCreating}>
+                {isCreating ? 'Creating task…' : 'Create task'}
+              </Button>
             </DialogFooter>
           </form>
         )}
@@ -201,7 +206,9 @@ export function TasksView({
             Make ownership, priority, and progress visible.
           </p>
         </div>
-        {canManage && <TaskDialog team={team} projects={projects} onSave={onSave} />}
+        {canManage && (
+          <TaskDialog team={team} projects={projects} onSave={onSave} isCreating={isCreatingTask} />
+        )}
       </div>
       <div className="flex gap-1 overflow-x-auto border-b border-border" role="tablist" aria-label="Filter tasks">
         {counts.map(({ label, count }) => (

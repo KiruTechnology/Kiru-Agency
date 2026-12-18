@@ -30,10 +30,12 @@ function ActivityDialog({
   selectedDate,
   clients,
   onSave,
+  isCreating = false,
 }: {
   selectedDate: string;
   clients: ClientRecord[];
   onSave: (activity: Omit<ActivityRecord, 'id'>) => Promise<boolean>;
+  isCreating?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(selectedDate);
@@ -128,7 +130,9 @@ function ActivityDialog({
             </Select>
           </FormField>
           <DialogFooter>
-            <Button type="submit">Save activity</Button>
+            <Button type="submit" disabled={isCreating}>
+              {isCreating ? 'Saving activity…' : 'Save activity'}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -150,6 +154,7 @@ type CalendarViewProps = {
   clients: ClientRecord[];
   meetingRequests: MeetingRequestRecord[];
   canManage: boolean;
+  isSavingActivity?: boolean;
   onSave: (activity: Omit<ActivityRecord, 'id'>) => Promise<boolean>;
   onMeetingStatus: (requestId: string, status: 'approved' | 'declined') => void;
 };
@@ -161,6 +166,7 @@ export function CalendarView({
   canManage,
   onSave,
   onMeetingStatus,
+  isSavingActivity,
 }: CalendarViewProps) {
   const [cursor, setCursor] = useState(
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
@@ -194,7 +200,12 @@ export function CalendarView({
             Make room for the conversations that move work forward.
           </p>
         </div>
-        <ActivityDialog selectedDate={selectedDate} clients={clients} onSave={onSave} />
+        <ActivityDialog
+          selectedDate={selectedDate}
+          clients={clients}
+          onSave={onSave}
+          isCreating={isSavingActivity}
+        />
       </div>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(290px,0.75fr)]">
         <section className="min-w-0 border border-border bg-card">
@@ -305,7 +316,9 @@ export function CalendarView({
           </div>
           {selectedActivities.length ? (
             <div className="divide-y divide-border">
-              {selectedActivities.map((activity) => <ActivityRow key={activity.id} activity={activity} />)}
+              {selectedActivities.map((activity) => (
+                <ActivityRow key={activity.id} activity={activity} />
+              ))}
             </div>
           ) : (
             <div className="px-5 py-9 text-center">
@@ -319,7 +332,12 @@ export function CalendarView({
             </div>
           )}
           <div className="border-t border-border p-4">
-            <ActivityDialog selectedDate={selectedDate} clients={clients} onSave={onSave} />
+            <ActivityDialog
+              selectedDate={selectedDate}
+              clients={clients}
+              onSave={onSave}
+              isCreating={isSavingActivity}
+            />
           </div>
         </section>
         <section className="border border-border bg-card">
@@ -329,13 +347,17 @@ export function CalendarView({
           {meetingRequests.length ? (
             <ul className="divide-y divide-border">
               {meetingRequests.map((request) => (
-                <li key={request.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+                <li
+                  key={request.id}
+                  className="flex flex-wrap items-center justify-between gap-4 px-5 py-4"
+                >
                   <div className="min-w-0">
                     <p className="text-sm font-medium">
                       {request.project} · {request.client}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {new Date(request.requestedAt).toLocaleString()} · {request.durationMinutes} min · {request.status}
+                      {new Date(request.requestedAt).toLocaleString()} · {request.durationMinutes}{' '}
+                      min · {request.status}
                     </p>
                     {request.message && (
                       <p className="mt-2 text-sm text-muted-foreground">{request.message}</p>
@@ -343,10 +365,19 @@ export function CalendarView({
                   </div>
                   {canManage && request.status === 'pending' && (
                     <div className="flex gap-2">
-                      <Button type="button" size="sm" onClick={() => onMeetingStatus(request.id, 'approved')}>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => onMeetingStatus(request.id, 'approved')}
+                      >
                         Approve
                       </Button>
-                      <Button type="button" size="sm" variant="outline" onClick={() => onMeetingStatus(request.id, 'declined')}>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onMeetingStatus(request.id, 'declined')}
+                      >
                         Decline
                       </Button>
                     </div>

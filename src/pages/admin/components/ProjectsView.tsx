@@ -44,9 +44,11 @@ type NewRequirement = {
 function ProjectDialog({
   clients,
   onSave,
+  isCreating = false,
 }: {
   clients: ClientRecord[];
   onSave: (project: NewProject) => Promise<boolean>;
+  isCreating?: boolean;
 }) {
   return (
     <Dialog>
@@ -108,7 +110,12 @@ function ProjectDialog({
               <Input name="dueDate" type="date" />
             </FormField>
             <DialogFooter>
-              <Button type="submit">Create project</Button>
+              <Button
+                type="submit"
+                disabled={isCreating}
+              >
+                {isCreating ? 'Creating project…' : 'Create project'}
+              </Button>
             </DialogFooter>
           </form>
         )}
@@ -120,10 +127,13 @@ function ProjectDialog({
 function RequirementDialog({
   project,
   onSave,
+  isSaving = false,
 }: {
   project: ProjectRecord;
   onSave: (input: NewRequirement) => Promise<boolean>;
+  isSaving?: boolean;
 }) {
+  const [saving, setSaving] = useState(false);
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -143,13 +153,18 @@ function RequirementDialog({
             event.preventDefault();
             const form = event.currentTarget;
             const values = new FormData(form);
-            const saved = await onSave({
-              projectId: project.id,
-              title: String(values.get('title')).trim(),
-              description: String(values.get('description')).trim(),
-              requestType: 'requirement',
-            });
-            if (saved) form.reset();
+            setSaving(true);
+            try {
+              const saved = await onSave({
+                projectId: project.id,
+                title: String(values.get('title')).trim(),
+                description: String(values.get('description')).trim(),
+                requestType: 'requirement',
+              });
+              if (saved) form.reset();
+            } finally {
+              setSaving(false);
+            }
           }}
         >
           <FormField label="Requirement">
@@ -159,7 +174,9 @@ function RequirementDialog({
             <Textarea name="description" rows={4} maxLength={5000} />
           </FormField>
           <DialogFooter>
-            <Button type="submit">Save requirement</Button>
+            <Button type="submit" disabled={saving || isSaving}>
+              {saving || isSaving ? 'Saving requirement…' : 'Save requirement'}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -171,12 +188,15 @@ function ProjectProgress({
   project,
   disabled,
   onSave,
+  isUpdating = false,
 }: {
   project: ProjectRecord;
   disabled: boolean;
   onSave: (projectId: string, progress: number) => void;
+  isUpdating?: boolean;
 }) {
   const [progress, setProgress] = useState(String(project.progress));
+  const [updating, setUpdating] = useState(false);
 
   useEffect(() => setProgress(String(project.progress)), [project.progress]);
 
@@ -186,7 +206,10 @@ function ProjectProgress({
       onSubmit={(event) => {
         event.preventDefault();
         const value = Number(progress);
-        if (Number.isInteger(value) && value >= 0 && value <= 100) onSave(project.id, value);
+        if (Number.isInteger(value) && value >= 0 && value <= 100) {
+          setUpdating(true);
+          onSave(project.id, value).finally(() => setUpdating(false));
+        }
       }}
     >
       <div className="min-w-0 flex-1 space-y-2">
@@ -200,12 +223,12 @@ function ProjectProgress({
           max={100}
           value={progress}
           onChange={(event) => setProgress(event.target.value)}
-          disabled={disabled}
+          disabled={disabled || updating}
         />
       </div>
       {!disabled && (
-        <Button type="submit" variant="outline" size="sm">
-          Update
+        <Button type="submit" variant="outline" size="sm" disabled={updating || isUpdating}>
+          {updating || isUpdating ? 'Updating' : 'Update'}
         </Button>
       )}
     </form>
@@ -217,6 +240,7 @@ type ProjectsViewProps = {
   clients: ClientRecord[];
   requests: ProjectRequestRecord[];
   canManage: boolean;
+  isCreatingProject?: boolean;
   onCreate: (project: NewProject) => Promise<boolean>;
   onCreateRequirement: (input: NewRequirement) => Promise<boolean>;
   onProgressChange: (projectId: string, progress: number) => void;
@@ -240,7 +264,9 @@ export function ProjectsView({
             Project ownership, delivery progress, and requirements.
           </p>
         </div>
-        {canManage && <ProjectDialog clients={clients} onSave={onCreate} />}
+        {canManage && (
+          <ProjectDialog clients={clients} onSave={onCreate} isCreating={isCreatingProject} />
+        )}
       </div>
       <div className="grid gap-4 xl:grid-cols-2">
         {projects.map((project) => {

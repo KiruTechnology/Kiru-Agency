@@ -63,11 +63,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-} from '@/components/ui/tooltip';
+import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -104,7 +100,7 @@ type ChatViewProps = {
   onCreateDm: (otherUserId: string) => Promise<string>;
   onEditMessage: (messageId: string, newBody: string) => Promise<void>;
   onDeleteMessage: (messageId: string) => Promise<void>;
-  onToggleAdminOnly: (conversationId: string, enabled: boolean) => Promise<void>;
+  onToggleAdminOnly: (enabled: boolean, conversationId?: string) => Promise<void>;
   onAddMember: (conversationId: string, userId: string) => Promise<void>;
   onRemoveMember: (conversationId: string, userId: string) => Promise<void>;
   onLoadMembers: (conversationId: string) => Promise<void>;
@@ -476,7 +472,9 @@ export function ChatView({
                       <RefreshCw className={`h-4 w-4 ${autoReloadEnabled ? 'animate-spin' : ''}`} />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>{autoReloadEnabled ? 'Disable auto-reload (7s)' : 'Enable auto-reload (7s)'}</TooltipContent>
+                  <TooltipContent>
+                    {autoReloadEnabled ? 'Disable auto-reload (7s)' : 'Enable auto-reload (7s)'}
+                  </TooltipContent>
                 </Tooltip>
                 {canManageGroup && (
                   <Tooltip>
@@ -529,32 +527,35 @@ export function ChatView({
                       >
                         {message.text}
                       </p>
-                    {/* Message Actions (shown on hover) */}
-                    <MessageActions
-                      message={{
-                        id: message.id,
-                        author_user_id: message.author_user_id || message.author,
-                        body: message.text,
-                        edited_at: message.edited_at,
-                      }}
-                      mine={message.mine}
-                      conversationId={selected.id}
-                      conversationIsDm={selected.is_dm}
-                      userId={userId}
-                      userRole={userRole}
-                      onEdit={handleEditMessage}
-                      onDelete={handleDeleteMessage}
-                    />
+                      {/* Message Actions (shown on hover) */}
+                      <MessageActions
+                        message={{
+                          id: message.id,
+                          author_user_id: message.author_user_id || message.author,
+                          body: message.text,
+                          edited_at: message.edited_at,
+                        }}
+                        mine={message.mine}
+                        conversationId={selected.id}
+                        conversationIsDm={selected.is_dm}
+                        userId={userId}
+                        userRole={userRole}
+                        onEdit={handleEditMessage}
+                        onDelete={handleDeleteMessage}
+                      />
+                    </div>
                   </div>
-                </div>
-              ))}
-              {selected.messages.length === 0 && (
-                <div ref={messagesEndRef} className="flex h-full flex-col items-center justify-center text-sm text-muted-foreground">
-                  No messages yet. Start the conversation!
-                </div>
-              )}
-              <div ref={messagesEndRef} className="h-[1px]" />
-            </div>
+                ))}
+                {selected.messages.length === 0 && (
+                  <div
+                    ref={messagesEndRef}
+                    className="flex h-full flex-col items-center justify-center text-sm text-muted-foreground"
+                  >
+                    No messages yet. Start the conversation!
+                  </div>
+                )}
+                <div ref={messagesEndRef} className="h-[1px]" />
+              </div>
             </div>
             <form
               onSubmit={sendMessage}
@@ -617,7 +618,12 @@ export function ChatView({
             />
           </div>
           <DialogFooter className="flex flex-col gap-2">
-            <Button type="button" variant="outline" onClick={() => setCreateGroupOpen(false)} className="w-full">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setCreateGroupOpen(false)}
+              className="w-full"
+            >
               Cancel
             </Button>
             <Button
@@ -661,7 +667,12 @@ export function ChatView({
             </FormField>
           </div>
           <DialogFooter className="flex flex-col gap-2">
-            <Button type="button" variant="outline" onClick={() => setCreateDmOpen(false)} className="w-full">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setCreateDmOpen(false)}
+              className="w-full"
+            >
               Cancel
             </Button>
             <Button
