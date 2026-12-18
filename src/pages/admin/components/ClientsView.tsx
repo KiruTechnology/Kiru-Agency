@@ -25,7 +25,14 @@ import type { ClientRecord, ClientStatus } from '@/components/admin/adminData';
 
 type NewClient = Omit<ClientRecord, 'id' | 'initials' | 'tone' | 'projects' | 'linkedAccount'>;
 
-function ClientDialog({ onSave }: { onSave: (client: NewClient) => Promise<boolean> }) {
+function ClientDialog({
+  onSave,
+  isCreating = false,
+}: {
+  onSave: (client: NewClient) => Promise<boolean>;
+  isCreating?: boolean;
+}) {
+  const [creating, setCreating] = useState(false);
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -45,14 +52,19 @@ function ClientDialog({ onSave }: { onSave: (client: NewClient) => Promise<boole
             event.preventDefault();
             const form = event.currentTarget;
             const data = new FormData(form);
-            const saved = await onSave({
-              name: String(data.get('name')),
-              company: String(data.get('company')),
-              email: String(data.get('email')),
-              service: String(data.get('service')),
-              status: String(data.get('status')) as ClientStatus,
-            });
-            if (saved) form.reset();
+            setCreating(true);
+            try {
+              const saved = await onSave({
+                name: String(data.get('name')),
+                company: String(data.get('company')),
+                email: String(data.get('email')),
+                service: String(data.get('service')),
+                status: String(data.get('status')) as ClientStatus,
+              });
+              if (saved) form.reset();
+            } finally {
+              setCreating(false);
+            }
           }}
         >
           <div className="grid gap-4 sm:grid-cols-2">
@@ -82,7 +94,9 @@ function ClientDialog({ onSave }: { onSave: (client: NewClient) => Promise<boole
             </Select>
           </FormField>
           <DialogFooter>
-            <Button type="submit">Add client</Button>
+            <Button type="submit" disabled={creating}>
+              {creating ? 'Creating client…' : 'Add client'}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -156,7 +170,15 @@ export function ClientsView({
       `${client.name} ${client.company} ${client.email} ${client.service}`
         .toLowerCase()
         .includes(search.toLowerCase()) &&
-      (statusFilter === 'All relationships' || client.status === statusFilter),
+      (statusFilter === 'All relationships' ||
+        (statusFilter === 'Active' &&
+          client.linkedAccount &&
+          client.status === 'Active') ||
+        (statusFilter === 'Onboarding' &&
+          (!client.linkedAccount || client.status === 'Onboarding')) ||
+        (statusFilter === 'Paused' &&
+          client.linkedAccount &&
+          client.status === 'Paused')),
   );
   return (
     <div className="space-y-5">
