@@ -78,7 +78,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { EmptyState, PersonAvatar, FormField } from '@/pages/admin/components/ui';
+import { EmptyState, PersonAvatar, FormField, PasswordConfirmDialog } from '@/pages/admin/components/ui';
 import type { TeamMember } from '@/components/admin/adminData';
 
 function TeamProfileDialog({
@@ -173,6 +173,12 @@ export function TeamView({
   const [pendingRoles, setPendingRoles] = useState<Record<string, 'admin' | 'manager' | 'staff'>>(
     {},
   );
+  // Password confirmation state for role changes
+  const [showPasswordConfirm, setShowPasswordConfirm] = useState(false);
+  const [pendingRoleChange, setPendingRoleChange] = useState<{
+    userId: string;
+    role: 'admin' | 'manager' | 'staff';
+  } | null>(null);
 
   const getPendingRole = (userId: string) => pendingRoles[userId] ?? 'staff';
 
@@ -182,9 +188,6 @@ export function TeamView({
 
   // Count existing admins in the team to prevent locking out the workspace
   const adminCount = team.filter((person) => person.role === 'admin').length;
-
-  // Rule: Only one admin exists — Admin option only shown if no admin exists yet
-  const canShowAdmin = adminCount === 0;
 
   // Filter team members by search query (name, title, email, role)
   const filtered = team.filter((person) =>
@@ -291,7 +294,9 @@ export function TeamView({
                     value={member.role as 'admin' | 'manager' | 'staff'}
                     onValueChange={(value) => {
                       if (value === 'admin' || value === 'manager' || value === 'staff') {
-                        void onChangeRole(member.id, value);
+                        // Require password confirmation before changing role
+                        setPendingRoleChange({ userId: member.id, role: value });
+                        setShowPasswordConfirm(true);
                       }
                     }}
                     disabled={changeRoleLoading[member.id] || (member.id === currentUserId && member.role === 'admin')}
@@ -302,10 +307,8 @@ export function TeamView({
                     <SelectContent>
                       <SelectItem value="staff">Staff</SelectItem>
                       <SelectItem value="manager">Manager</SelectItem>
-                      {/* Rule: Only one admin exists — Admin option only if no admin exists yet */}
-                      {canShowAdmin && (
-                        <SelectItem value="admin">Admin</SelectItem>
-                      )}
+                      {/* Admin option always visible — backend enforces single-admin rule */}
+                      <SelectItem value="admin">Admin</SelectItem>
                     </SelectContent>
                   </Select>
                   {changeRoleLoading[member.id] && (
@@ -368,5 +371,31 @@ export function TeamView({
         )}
       </div>
     </div>
+
+    {showPasswordConfirm && pendingRoleChange && (
+      <PasswordConfirmDialog
+        onConfirm={async () => {
+          const { userId, role } = pendingRoleChange;
+          setChangeRoleLoading((prev) => ({ ...prev, [userId]: true }));
+          try {
+            await onChangeRole(userId, role);
+          } finally {
+            setChangeRoleLoading((prev) => {
+              const next = { ...prev };
+              delete next[userId];
+              return next;
+            });
+            setShowPasswordConfirm(false);
+            setPendingRoleChange(null);
+          }
+        }}
+        onClose={() => {
+          setShowPasswordConfirm(false);
+          setPendingRoleChange(null);
+        }}
+        title="Confirm Password"
+        description="Enter your password to confirm this role change."
+      />
+    )}
   );
 }
