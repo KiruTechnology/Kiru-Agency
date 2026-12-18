@@ -135,6 +135,7 @@ export function ChatView({
   const [selectedId, setSelectedId] = useState(conversations[0]?.id ?? '');
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // ========================================================================
   // AUTO-RELOAD STATE
@@ -176,6 +177,11 @@ export function ChatView({
   useEffect(() => {
     return () => stopAutoReload();
   }, [stopAutoReload]);
+
+  // Auto-scroll messages to bottom when messages change
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [selected, selected?.messages]);
 
   // ========================================================================
   // DIALOG STATE
@@ -305,12 +311,12 @@ export function ChatView({
           Keep decisions close to the people doing the work.
         </p>
       </div>
-      <section className="grid min-h-[620px] overflow-hidden border border-border bg-card lg:grid-cols-[280px_minmax(0,1fr)]">
+      <section className="grid h-[620px] overflow-hidden border border-border bg-card lg:grid-cols-[280px_minmax(0,1fr)]">
         {/* ========================================================================
             CONVERSATION LIST (LEFT SIDEBAR)
             ======================================================================== */}
-        <aside className="border-b border-border lg:border-b-0 lg:border-r">
-          <div className="flex items-center justify-between border-b border-border px-4 py-4">
+        <aside className="border-b border-border lg:border-b-0 lg:border-r flex flex-col h-full">
+          <div className="flex items-center justify-between border-b border-border px-4 py-4 shrink-0">
             <div>
               <h2 className="font-medium">Conversations</h2>
               <p className="mt-1 text-[11px] text-muted-foreground">
@@ -354,7 +360,7 @@ export function ChatView({
               )}
             </div>
           </div>
-          <div className="flex gap-2 overflow-x-auto p-2 lg:block lg:space-y-1 lg:overflow-visible">
+          <div className="flex-1 overflow-y-auto flex gap-2 p-2 lg:block lg:space-y-1 lg:overflow-visible shrink-0">
             {visibleConversations.map((conversation) => {
               const isDm = conversation.is_dm;
               const isAdminOnly = conversation.is_admin_only;
@@ -432,8 +438,8 @@ export function ChatView({
             CHAT PANEL (RIGHT)
             ======================================================================== */}
         {selected ? (
-          <div className="flex min-h-[440px] min-w-0 flex-col">
-            <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5">
+          <div className="flex h-full min-w-0 flex-col">
+            <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5 shrink-0">
               <div className="flex min-w-0 items-center gap-3">
                 <span
                   className={`grid h-9 w-9 shrink-0 place-items-center text-[10px] font-semibold ${selected.is_admin_only ? 'bg-gold/20 text-gold-deep' : 'bg-primary/10 text-primary'}`}
@@ -485,42 +491,43 @@ export function ChatView({
                 </Badge>
               </div>
             </div>
-            <div className="flex-1 space-y-5 overflow-y-auto bg-muted/20 px-4 py-5 sm:px-6">
+            <div className="flex-1 overflow-y-auto bg-muted/20 px-4 py-5 sm:px-6 shrink-0">
               <div className="mx-auto w-fit border border-border bg-card px-3 py-1.5 text-[10px] text-muted-foreground">
                 Messages
               </div>
-              {selected.messages.map((message: any) => (
-                <div
-                  key={message.id}
-                  className={`flex max-w-[90%] gap-2.5 sm:max-w-[80%] ${message.mine ? 'ml-auto flex-row-reverse' : 'group'}`}
-                >
-                  <PersonAvatar
-                    name={message.author}
-                    initials={message.initials}
-                    size="sm"
-                    tone={message.mine ? 'bg-primary text-primary-foreground' : undefined}
-                  />
-                  <div className={`min-w-0 ${message.mine ? 'text-right' : ''}`}>
-                    <div className="mb-1 flex items-baseline gap-2 text-[10px] ${message.mine ? 'justify-end' : ''}">
-                      <span className="font-medium">{message.author}</span>
-                      <span className="text-muted-foreground">{message.time}</span>
-                      {message.edited_at && (
-                        <span className="text-[9px] text-muted-foreground">edited</span>
-                      )}
-                    </div>
-                    <p
-                      className={`break-words border px-3 py-2.5 text-left text-xs leading-relaxed ${message.mine ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card'}`}
-                    >
-                      {message.text}
-                    </p>
-                    {/* Message Actions (shown on hover) */}
-                    <MessageActions
-                      message={{
-                        id: message.id,
-                        author_user_id: message.author_user_id || message.author,
-                        body: message.text,
-                        edited_at: message.edited_at,
-                      }}
+              <div className="flex flex-col space-y-5">
+                {selected.messages.map((message: any) => (
+                  <div
+                    key={message.id}
+                    className={`flex max-w-[90%] gap-2.5 sm:max-w-[80%] ${message.mine ? 'ml-auto flex-row-reverse' : 'group'}`}
+                  >
+                    <PersonAvatar
+                      name={message.author}
+                      initials={message.initials}
+                      size="sm"
+                      tone={message.mine ? 'bg-primary text-primary-foreground' : undefined}
+                    />
+                    <div className={`min-w-0 ${message.mine ? 'text-right' : ''}`}>
+                      <div className="mb-1 flex items-baseline gap-2 text-[10px] ${message.mine ? 'justify-end' : ''}">
+                        <span className="font-medium">{message.author}</span>
+                        <span className="text-muted-foreground">{message.time}</span>
+                        {message.edited_at && (
+                          <span className="text-[9px] text-muted-foreground">edited</span>
+                        )}
+                      </div>
+                      <p
+                        className={`break-words border px-3 py-2.5 text-left text-xs leading-relaxed ${message.mine ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card'}`}
+                      >
+                        {message.text}
+                      </p>
+                      {/* Message Actions (shown on hover) */}
+                      <MessageActions
+                        message={{
+                          id: message.id,
+                          author_user_id: message.author_user_id || message.author,
+                          body: message.text,
+                          edited_at: message.edited_at,
+                        }}
                       conversationId={selected.id}
                       conversationIsDm={selected.is_dm}
                       userId={userId}
@@ -532,10 +539,12 @@ export function ChatView({
                 </div>
               ))}
               {selected.messages.length === 0 && (
-                <div className="flex h-full flex-col items-center justify-center text-sm text-muted-foreground">
+                <div ref={messagesEndRef} className="flex h-full flex-col items-center justify-center text-sm text-muted-foreground">
                   No messages yet. Start the conversation!
                 </div>
               )}
+              <div ref={messagesEndRef} className="h-[1px]" />
+            </div>
             </div>
             <form
               onSubmit={sendMessage}
