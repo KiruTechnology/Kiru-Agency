@@ -191,9 +191,6 @@ export function TeamView({
     setPendingRoles((prev) => ({ ...prev, [userId]: value }));
   };
 
-  // Count existing admins in the team to prevent locking out the workspace
-  const adminCount = team.filter((person) => person.role === 'admin').length;
-
   // Filter team members by search query (name, title, email, role)
   const filtered = team.filter((person) =>
     `${person.name} ${person.title} ${person.email} ${person.role}`
@@ -247,8 +244,6 @@ export function TeamView({
                     <SelectContent>
                       <SelectItem value="staff">Staff</SelectItem>
                       <SelectItem value="manager">Manager</SelectItem>
-                      {/* Only one admin exists — show Admin option only if no admin exists yet */}
-                      {adminCount === 0 && <SelectItem value="admin">Admin</SelectItem>}
                     </SelectContent>
                   </Select>
                   <Button
@@ -313,8 +308,6 @@ export function TeamView({
                     <SelectContent>
                       <SelectItem value="staff">Staff</SelectItem>
                       <SelectItem value="manager">Manager</SelectItem>
-                      {/* Admin option always visible — backend enforces single-admin rule */}
-                      <SelectItem value="admin">Admin</SelectItem>
                     </SelectContent>
                   </Select>
                   {changeRoleLoading[member.id] && (
