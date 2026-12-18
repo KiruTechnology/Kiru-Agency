@@ -84,10 +84,13 @@ import type { TeamMember } from '@/components/admin/adminData';
 function TeamProfileDialog({
   member,
   onSave,
+  isSaving = false,
 }: {
   member: TeamMember;
   onSave: (input: { userId: string; fullName: string; jobTitle: string }) => Promise<boolean>;
+  isSaving?: boolean;
 }) {
+  const [saving, setSaving] = useState(false);
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -114,12 +117,17 @@ function TeamProfileDialog({
             event.preventDefault();
             const form = event.currentTarget;
             const values = new FormData(form);
-            const saved = await onSave({
-              userId: member.id,
-              fullName: String(values.get('fullName')).trim(),
-              jobTitle: String(values.get('jobTitle')).trim(),
-            });
-            if (saved) form.reset();
+            setSaving(true);
+            try {
+              const saved = await onSave({
+                userId: member.id,
+                fullName: String(values.get('fullName')).trim(),
+                jobTitle: String(values.get('jobTitle')).trim(),
+              });
+              if (saved) form.reset();
+            } finally {
+              setSaving(false);
+            }
           }}
         >
           <FormField label="Full name">
@@ -129,7 +137,9 @@ function TeamProfileDialog({
             <Input name="jobTitle" defaultValue={member.title} maxLength={120} />
           </FormField>
           <DialogFooter>
-            <Button type="submit">Save profile</Button>
+            <Button type="submit" disabled={saving || isSaving}>
+              {saving || isSaving ? 'Saving profile…' : 'Save profile'}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>
