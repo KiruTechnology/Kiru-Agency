@@ -44,9 +44,11 @@ type NewRequirement = {
 function ProjectDialog({
   clients,
   onSave,
+  isCreating = false,
 }: {
   clients: ClientRecord[];
   onSave: (project: NewProject) => Promise<boolean>;
+  isCreating?: boolean;
 }) {
   return (
     <Dialog>
@@ -108,7 +110,12 @@ function ProjectDialog({
               <Input name="dueDate" type="date" />
             </FormField>
             <DialogFooter>
-              <Button type="submit">Create project</Button>
+              <Button
+                type="submit"
+                disabled={isCreating}
+              >
+                {isCreating ? 'Creating project…' : 'Create project'}
+              </Button>
             </DialogFooter>
           </form>
         )}
@@ -217,6 +224,7 @@ type ProjectsViewProps = {
   clients: ClientRecord[];
   requests: ProjectRequestRecord[];
   canManage: boolean;
+  isCreatingProject?: boolean;
   onCreate: (project: NewProject) => Promise<boolean>;
   onCreateRequirement: (input: NewRequirement) => Promise<boolean>;
   onProgressChange: (projectId: string, progress: number) => void;
@@ -240,7 +248,9 @@ export function ProjectsView({
             Project ownership, delivery progress, and requirements.
           </p>
         </div>
-        {canManage && <ProjectDialog clients={clients} onSave={onCreate} />}
+        {canManage && (
+          <ProjectDialog clients={clients} onSave={onCreate} isCreating={isCreatingProject} />
+        )}
       </div>
       <div className="grid gap-4 xl:grid-cols-2">
         {projects.map((project) => {

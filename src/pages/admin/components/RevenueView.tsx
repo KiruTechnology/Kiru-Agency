@@ -257,7 +257,7 @@ export function RevenueView({
             onClick={handleRecordPayment}
             disabled={recordingPayment || !formProjectId || !formAmount}
           >
-            {recordingPayment ? 'Recording…' : 'Record Payment'}
+            {recordingPayment ? 'Recording payment…' : 'Record Payment'}
           </Button>
         </section>
       )}

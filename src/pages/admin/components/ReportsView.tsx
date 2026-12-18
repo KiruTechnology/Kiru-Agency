@@ -322,7 +322,7 @@ export function ReportsView({
                 onClick={handleGenerate}
                 disabled={isGenerating}
               >
-                {isGenerating ? 'Generating…' : 'Generate Report'}
+                {isGenerating ? 'Getting your report…' : 'Generate Report'}
               </Button>
             </div>
           </div>

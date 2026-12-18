@@ -30,10 +30,12 @@ function ActivityDialog({
   selectedDate,
   clients,
   onSave,
+  isCreating = false,
 }: {
   selectedDate: string;
   clients: ClientRecord[];
   onSave: (activity: Omit<ActivityRecord, 'id'>) => Promise<boolean>;
+  isCreating?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [date, setDate] = useState(selectedDate);
@@ -128,7 +130,9 @@ function ActivityDialog({
             </Select>
           </FormField>
           <DialogFooter>
-            <Button type="submit">Save activity</Button>
+            <Button type="submit" disabled={isCreating}>
+              {isCreating ? 'Saving activity…' : 'Save activity'}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -150,6 +154,7 @@ type CalendarViewProps = {
   clients: ClientRecord[];
   meetingRequests: MeetingRequestRecord[];
   canManage: boolean;
+  isSavingActivity?: boolean;
   onSave: (activity: Omit<ActivityRecord, 'id'>) => Promise<boolean>;
   onMeetingStatus: (requestId: string, status: 'approved' | 'declined') => void;
 };
@@ -194,7 +199,12 @@ export function CalendarView({
             Make room for the conversations that move work forward.
           </p>
         </div>
-        <ActivityDialog selectedDate={selectedDate} clients={clients} onSave={onSave} />
+        <ActivityDialog
+          selectedDate={selectedDate}
+          clients={clients}
+          onSave={onSave}
+          isCreating={isSavingActivity}
+        />
       </div>
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(290px,0.75fr)]">
         <section className="min-w-0 border border-border bg-card">
@@ -319,7 +329,12 @@ export function CalendarView({
             </div>
           )}
           <div className="border-t border-border p-4">
-            <ActivityDialog selectedDate={selectedDate} clients={clients} onSave={onSave} />
+            <ActivityDialog
+              selectedDate={selectedDate}
+              clients={clients}
+              onSave={onSave}
+              isCreating={isSavingActivity}
+            />
           </div>
         </section>
         <section className="border border-border bg-card">
