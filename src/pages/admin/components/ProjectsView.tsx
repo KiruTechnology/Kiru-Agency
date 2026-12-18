@@ -188,12 +188,15 @@ function ProjectProgress({
   project,
   disabled,
   onSave,
+  isUpdating = false,
 }: {
   project: ProjectRecord;
   disabled: boolean;
   onSave: (projectId: string, progress: number) => void;
+  isUpdating?: boolean;
 }) {
   const [progress, setProgress] = useState(String(project.progress));
+  const [updating, setUpdating] = useState(false);
 
   useEffect(() => setProgress(String(project.progress)), [project.progress]);
 
@@ -203,7 +206,10 @@ function ProjectProgress({
       onSubmit={(event) => {
         event.preventDefault();
         const value = Number(progress);
-        if (Number.isInteger(value) && value >= 0 && value <= 100) onSave(project.id, value);
+        if (Number.isInteger(value) && value >= 0 && value <= 100) {
+          setUpdating(true);
+          onSave(project.id, value).finally(() => setUpdating(false));
+        }
       }}
     >
       <div className="min-w-0 flex-1 space-y-2">
@@ -217,12 +223,12 @@ function ProjectProgress({
           max={100}
           value={progress}
           onChange={(event) => setProgress(event.target.value)}
-          disabled={disabled}
+          disabled={disabled || updating}
         />
       </div>
       {!disabled && (
-        <Button type="submit" variant="outline" size="sm">
-          Update
+        <Button type="submit" variant="outline" size="sm" disabled={updating || isUpdating}>
+          {updating || isUpdating ? 'Updating' : 'Update'}
         </Button>
       )}
     </form>
