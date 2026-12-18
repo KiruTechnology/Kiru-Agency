@@ -166,6 +166,7 @@ export function CalendarView({
   canManage,
   onSave,
   onMeetingStatus,
+  isSavingActivity,
 }: CalendarViewProps) {
   const [cursor, setCursor] = useState(
     () => new Date(new Date().getFullYear(), new Date().getMonth(), 1),
@@ -315,7 +316,9 @@ export function CalendarView({
           </div>
           {selectedActivities.length ? (
             <div className="divide-y divide-border">
-              {selectedActivities.map((activity) => <ActivityRow key={activity.id} activity={activity} />)}
+              {selectedActivities.map((activity) => (
+                <ActivityRow key={activity.id} activity={activity} />
+              ))}
             </div>
           ) : (
             <div className="px-5 py-9 text-center">
@@ -344,13 +347,17 @@ export function CalendarView({
           {meetingRequests.length ? (
             <ul className="divide-y divide-border">
               {meetingRequests.map((request) => (
-                <li key={request.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
+                <li
+                  key={request.id}
+                  className="flex flex-wrap items-center justify-between gap-4 px-5 py-4"
+                >
                   <div className="min-w-0">
                     <p className="text-sm font-medium">
                       {request.project} · {request.client}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      {new Date(request.requestedAt).toLocaleString()} · {request.durationMinutes} min · {request.status}
+                      {new Date(request.requestedAt).toLocaleString()} · {request.durationMinutes}{' '}
+                      min · {request.status}
                     </p>
                     {request.message && (
                       <p className="mt-2 text-sm text-muted-foreground">{request.message}</p>
@@ -358,10 +365,19 @@ export function CalendarView({
                   </div>
                   {canManage && request.status === 'pending' && (
                     <div className="flex gap-2">
-                      <Button type="button" size="sm" onClick={() => onMeetingStatus(request.id, 'approved')}>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => onMeetingStatus(request.id, 'approved')}
+                      >
                         Approve
                       </Button>
-                      <Button type="button" size="sm" variant="outline" onClick={() => onMeetingStatus(request.id, 'declined')}>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onMeetingStatus(request.id, 'declined')}
+                      >
                         Decline
                       </Button>
                     </div>

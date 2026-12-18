@@ -78,7 +78,12 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { EmptyState, PersonAvatar, FormField, PasswordConfirmDialog } from '@/pages/admin/components/ui';
+import {
+  EmptyState,
+  PersonAvatar,
+  FormField,
+  PasswordConfirmDialog,
+} from '@/pages/admin/components/ui';
 import type { TeamMember } from '@/components/admin/adminData';
 
 function TeamProfileDialog({
@@ -243,9 +248,7 @@ export function TeamView({
                       <SelectItem value="staff">Staff</SelectItem>
                       <SelectItem value="manager">Manager</SelectItem>
                       {/* Only one admin exists — show Admin option only if no admin exists yet */}
-                      {adminCount === 0 && (
-                        <SelectItem value="admin">Admin</SelectItem>
-                      )}
+                      {adminCount === 0 && <SelectItem value="admin">Admin</SelectItem>}
                     </SelectContent>
                   </Select>
                   <Button
@@ -299,7 +302,10 @@ export function TeamView({
                         setShowPasswordConfirm(true);
                       }
                     }}
-                    disabled={changeRoleLoading[member.id] || (member.id === currentUserId && member.role === 'admin')}
+                    disabled={
+                      changeRoleLoading[member.id] ||
+                      (member.id === currentUserId && member.role === 'admin')
+                    }
                   >
                     <SelectTrigger className="w-[140px] border-navy/30">
                       <SelectValue />
@@ -370,32 +376,31 @@ export function TeamView({
           />
         )}
       </div>
-    </div>
-
-    {showPasswordConfirm && pendingRoleChange && (
-      <PasswordConfirmDialog
-        onConfirm={async () => {
-          const { userId, role } = pendingRoleChange;
-          setChangeRoleLoading((prev) => ({ ...prev, [userId]: true }));
-          try {
-            await onChangeRole(userId, role);
-          } finally {
-            setChangeRoleLoading((prev) => {
-              const next = { ...prev };
-              delete next[userId];
-              return next;
-            });
+      {showPasswordConfirm && pendingRoleChange && (
+        <PasswordConfirmDialog
+          onConfirm={async () => {
+            const { userId, role } = pendingRoleChange;
+            setChangeRoleLoading((prev) => ({ ...prev, [userId]: true }));
+            try {
+              await onChangeRole(userId, role);
+            } finally {
+              setChangeRoleLoading((prev) => {
+                const next = { ...prev };
+                delete next[userId];
+                return next;
+              });
+              setShowPasswordConfirm(false);
+              setPendingRoleChange(null);
+            }
+          }}
+          onClose={() => {
             setShowPasswordConfirm(false);
             setPendingRoleChange(null);
-          }
-        }}
-        onClose={() => {
-          setShowPasswordConfirm(false);
-          setPendingRoleChange(null);
-        }}
-        title="Confirm Password"
-        description="Enter your password to confirm this role change."
-      />
-    )}
+          }}
+          title="Confirm Password"
+          description="Enter your password to confirm this role change."
+        />
+      )}
+    </div>
   );
 }

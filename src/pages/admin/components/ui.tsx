@@ -347,12 +347,8 @@ export function NotificationsDialog({
                 }}
               >
                 <span className="flex-1">
-                  <p className="text-sm font-medium text-primary-foreground">
-                    Pending Clients
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    Awaiting admin approval
-                  </p>
+                  <p className="text-sm font-medium text-primary-foreground">Pending Clients</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">Awaiting admin approval</p>
                 </span>
                 <Badge variant="outline" className="text-[10px]">
                   {pendingClientCount > 9 ? '9+' : pendingClientCount}
@@ -515,11 +511,16 @@ export function NotificationsDialog({
             </div>
           )}
 
-          {(pendingClientCount === 0 && unreadCount === 0 && teamUnreadCount === 0 && projectsWithUpdates === 0 && newVisitorCount === 0 && recent.length === 0) && (
-            <p className="text-xs text-muted-foreground text-center py-8">
-              No new notifications.
-            </p>
-          )}
+          {pendingClientCount === 0 &&
+            unreadCount === 0 &&
+            teamUnreadCount === 0 &&
+            projectsWithUpdates === 0 &&
+            newVisitorCount === 0 &&
+            recent.length === 0 && (
+              <p className="text-xs text-muted-foreground text-center py-8">
+                No new notifications.
+              </p>
+            )}
         </div>
         <DialogFooter className="px-6 py-3">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
@@ -551,7 +552,7 @@ export const APP_UI_COMPONENTS = {
  * PasswordConfirmDialog - Prompts for the current user's password before
  * allowing a sensitive action (e.g. changing a role, recording a payment).
  */
-function PasswordConfirmDialog({
+export function PasswordConfirmDialog({
   onConfirm,
   onClose,
   title = 'Confirm Password',
@@ -596,7 +597,7 @@ function PasswordConfirmDialog({
           </DialogDescription>
         </DialogHeader>
         <form className="space-y-4 p-6" onSubmit={handleSubmit}>
-          <FormField label="Password" required>
+          <FormField label="Password">
             <Input
               type="password"
               value={password}
@@ -605,9 +606,7 @@ function PasswordConfirmDialog({
               required
             />
           </FormField>
-          {error && (
-            <p className="text-xs text-destructive">{error}</p>
-          )}
+          {error && <p className="text-xs text-destructive">{error}</p>}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>
               Cancel

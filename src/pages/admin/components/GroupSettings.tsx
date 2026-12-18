@@ -47,7 +47,7 @@ interface GroupSettingsProps {
   userId: string;
   userRole: string;
   onUpdateName: (newName: string) => void;
-  onToggleAdminOnly: (enabled: boolean) => void;
+  onToggleAdminOnly: (enabled: boolean, conversationId?: string) => void;
   onAddMember: (userId: string) => void;
   onRemoveMember: (userId: string) => void;
   onClose: () => void;
