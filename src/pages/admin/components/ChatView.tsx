@@ -178,11 +178,6 @@ export function ChatView({
     return () => stopAutoReload();
   }, [stopAutoReload]);
 
-  // Auto-scroll messages to bottom when messages change
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [selected, selected?.messages]);
-
   // ========================================================================
   // DIALOG STATE
   // ========================================================================
@@ -213,6 +208,11 @@ export function ChatView({
   );
   const selected =
     conversations.find((conversation) => conversation.id === selectedId) ?? visibleConversations[0];
+
+  // Auto-scroll messages to bottom when messages change
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [selected, selected?.messages]);
 
   // Load members when selected conversation changes
   useEffect(() => {
