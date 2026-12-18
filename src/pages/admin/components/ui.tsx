@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
   Select,
@@ -38,6 +40,9 @@ import type { LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Toaster as Sonner } from '@/components/ui/sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { workspaceErrorMessage } from '@/lib/workspace';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 
@@ -539,4 +544,80 @@ export const APP_UI_COMPONENTS = {
   PriorityBadge,
   ActivityRow,
   NotificationsDialog,
+  PasswordConfirmDialog,
 };
+
+/**
+ * PasswordConfirmDialog - Prompts for the current user's password before
+ * allowing a sensitive action (e.g. changing a role, recording a payment).
+ */
+function PasswordConfirmDialog({
+  onConfirm,
+  onClose,
+  title = 'Confirm Password',
+  description = 'Enter your password to confirm this action.',
+}: {
+  onConfirm: () => void | Promise<void>;
+  onClose: () => void;
+  title?: string;
+  description?: string;
+}) {
+  const { user } = useAuth();
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [verifying, setVerifying] = useState(false);
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!password) return;
+    setVerifying(true);
+    setError('');
+    try {
+      const { error: authError } = await supabase.auth.signInWithPassword({
+        email: user?.email || '',
+        password,
+      });
+      if (authError) throw authError;
+      await onConfirm();
+    } catch (caught) {
+      setError(workspaceErrorMessage(caught));
+    } finally {
+      setVerifying(false);
+    }
+  };
+
+  return (
+    <Dialog open={true} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="text-sm">{title}</DialogTitle>
+          <DialogDescription className="text-xs text-muted-foreground">
+            {description}
+          </DialogDescription>
+        </DialogHeader>
+        <form className="space-y-4 p-6" onSubmit={handleSubmit}>
+          <FormField label="Password" required>
+            <Input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter your password"
+              required
+            />
+          </FormField>
+          {error && (
+            <p className="text-xs text-destructive">{error}</p>
+          )}
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" disabled={verifying || !password}>
+              {verifying ? 'Verifying…' : 'Confirm'}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
