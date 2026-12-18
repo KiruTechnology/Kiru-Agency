@@ -232,7 +232,7 @@ export function ClientsView({
                   <td className="px-4 py-4 text-sm text-muted-foreground">{client.service}</td>
                   <td className="px-4 py-4 text-sm">{client.projects}</td>
                   <td className="px-4 py-4">
-                    <ClientStatusBadge status={client.status} />
+                    <ClientStatusBadge status={client.linkedAccount ? client.status : 'Onboarding'} />
                   </td>
                   <td className="px-5 py-4 text-right">
                     <a

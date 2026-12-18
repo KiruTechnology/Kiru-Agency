@@ -6,7 +6,8 @@ export async function createWorkspaceClient(
   input: Omit<ClientRecord, "id" | "initials" | "tone" | "projects" | "linkedAccount">,
   createdBy: string,
 ) {
-  const status = input.status === "Active" ? "active" : input.status === "Onboarding" ? "lead" : "on_hold";
+  // New clients start as Pending ("lead") since no account is linked yet (client_user_id is null)
+  const status = "lead";
   const { data, error } = await supabase.from("clients").insert({
     name: input.name,
     company: input.company,
