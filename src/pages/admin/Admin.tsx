@@ -324,10 +324,10 @@ export default function Admin() {
     mutate(() => updateWorkspaceTeamProfile(profile));
 
   const assignRole = (userId: string, role: 'admin' | 'manager' | 'staff') =>
-    mutate(() => assignWorkspaceRole({ userId, role }));
+    mutate(() => assignWorkspaceRole({ userId, role, currentUserId: user?.id || '' }));
 
   const changeRole = (userId: string, role: 'admin' | 'manager' | 'staff') =>
-    mutate(() => changeWorkspaceRole({ userId, role }));
+    mutate(() => changeWorkspaceRole({ userId, role, currentUserId: user?.id || '' }));
 
   const addTask = (task: Omit<TaskRecord, 'id'>) =>
     mutate(async () => {
