@@ -134,6 +134,7 @@ export function ChatView({
   // ========================================================================
   const [selectedId, setSelectedId] = useState(conversations[0]?.id ?? '');
   const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
 
   // ========================================================================
   // AUTO-RELOAD STATE
@@ -281,12 +282,15 @@ export function ChatView({
   const sendMessage = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const text = draft.trim();
-    if (!text || !selected) return;
+    if (!text || !selected || sending) return;
+    setDraft('');
+    setSending(true);
     try {
       await onSendMessage(selected.id, text);
-      setDraft('');
     } catch (caught) {
       // Error handled by parent
+    } finally {
+      setSending(false);
     }
   };
 
@@ -543,6 +547,7 @@ export function ChatView({
                 onChange={(event) => setDraft(event.target.value)}
                 placeholder="Write a message…"
                 className="h-10 flex-1"
+                disabled={sending}
               />
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -550,13 +555,17 @@ export function ChatView({
                     type="submit"
                     size="icon"
                     className="h-10 w-10 shrink-0"
-                    disabled={!draft.trim()}
+                    disabled={!draft.trim() || sending}
                     aria-label="Send message"
                   >
-                    <Send className="h-4 w-4" />
+                    {sending ? (
+                      <RefreshCw className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Send className="h-4 w-4" />
+                    )}
                   </Button>
                 </TooltipTrigger>
-                <TooltipContent>Send message</TooltipContent>
+                <TooltipContent>{sending ? 'Sending…' : 'Send message'}</TooltipContent>
               </Tooltip>
             </form>
           </div>
