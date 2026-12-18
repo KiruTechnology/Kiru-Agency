@@ -18,6 +18,14 @@ export async function assignWorkspaceRole(input: {
     }
   }
 
+  // Remove any existing roles for this user first, then assign the new one
+  // (prevents duplicate user_role rows when shifting roles back and forth)
+  const { error: deleteError } = await supabase
+    .from("user_roles")
+    .delete()
+    .eq("user_id", input.userId);
+  if (deleteError) throw deleteError;
+
   const { data, error } = await supabase.from("user_roles").insert({
     user_id: input.userId,
     role: input.role,
