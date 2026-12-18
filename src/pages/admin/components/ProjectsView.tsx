@@ -127,10 +127,13 @@ function ProjectDialog({
 function RequirementDialog({
   project,
   onSave,
+  isSaving = false,
 }: {
   project: ProjectRecord;
   onSave: (input: NewRequirement) => Promise<boolean>;
+  isSaving?: boolean;
 }) {
+  const [saving, setSaving] = useState(false);
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -150,13 +153,18 @@ function RequirementDialog({
             event.preventDefault();
             const form = event.currentTarget;
             const values = new FormData(form);
-            const saved = await onSave({
-              projectId: project.id,
-              title: String(values.get('title')).trim(),
-              description: String(values.get('description')).trim(),
-              requestType: 'requirement',
-            });
-            if (saved) form.reset();
+            setSaving(true);
+            try {
+              const saved = await onSave({
+                projectId: project.id,
+                title: String(values.get('title')).trim(),
+                description: String(values.get('description')).trim(),
+                requestType: 'requirement',
+              });
+              if (saved) form.reset();
+            } finally {
+              setSaving(false);
+            }
           }}
         >
           <FormField label="Requirement">
@@ -166,7 +174,9 @@ function RequirementDialog({
             <Textarea name="description" rows={4} maxLength={5000} />
           </FormField>
           <DialogFooter>
-            <Button type="submit">Save requirement</Button>
+            <Button type="submit" disabled={saving || isSaving}>
+              {saving || isSaving ? 'Saving requirement…' : 'Save requirement'}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>
