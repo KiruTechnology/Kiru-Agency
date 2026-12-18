@@ -171,6 +171,7 @@ export function TasksView({
   team,
   projects,
   canManage,
+  isCreatingTask,
   onSave,
   onStatusChange,
   search,
