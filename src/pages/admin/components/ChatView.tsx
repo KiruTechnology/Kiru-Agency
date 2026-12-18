@@ -140,11 +140,13 @@ export function ChatView({
   // ========================================================================
   // AUTO-RELOAD STATE
   // ========================================================================
-  const [autoReloadEnabled, setAutoReloadEnabled] = useState(false);
+  const [autoReloadEnabled, setAutoReloadEnabled] = useState(true);
   const reloadTimerRef = useRef<number | null>(null);
 
   const startAutoReload = useCallback(() => {
-    if (reloadTimerRef.current) return;
+    if (reloadTimerRef.current) {
+      clearInterval(reloadTimerRef.current);
+    }
     reloadTimerRef.current = window.setInterval(() => {
       onLoadMembers(selectedId || '');
     }, 7000);
@@ -172,6 +174,13 @@ export function ChatView({
   const manualReload = useCallback(() => {
     onLoadMembers(selectedId || '');
   }, [selectedId, onLoadMembers]);
+
+  // Start auto-reload on mount and whenever enabled/selectedId changes
+  useEffect(() => {
+    if (autoReloadEnabled && selectedId) {
+      startAutoReload();
+    }
+  }, [autoReloadEnabled, selectedId, startAutoReload]);
 
   // Cleanup timer on unmount
   useEffect(() => {
@@ -520,14 +529,15 @@ export function ChatView({
                       >
                         {message.text}
                       </p>
-                      {/* Message Actions (shown on hover) */}
-                      <MessageActions
-                        message={{
-                          id: message.id,
-                          author_user_id: message.author_user_id || message.author,
-                          body: message.text,
-                          edited_at: message.edited_at,
-                        }}
+                    {/* Message Actions (shown on hover) */}
+                    <MessageActions
+                      message={{
+                        id: message.id,
+                        author_user_id: message.author_user_id || message.author,
+                        body: message.text,
+                        edited_at: message.edited_at,
+                      }}
+                      mine={message.mine}
                       conversationId={selected.id}
                       conversationIsDm={selected.is_dm}
                       userId={userId}

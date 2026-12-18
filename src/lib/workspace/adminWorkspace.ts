@@ -243,6 +243,10 @@ export async function loadAdminWorkspace(currentUserId: string): Promise<AdminWo
       initials: initialsFor(title),
       tone: "bg-primary/10 text-primary",
       messages,
+      is_dm: conversation.is_dm ?? false,
+      is_admin_only: conversation.is_admin_only ?? false,
+      created_by: conversation.created_by,
+      unread: conversation.unread ?? 0,
     };
   });
 

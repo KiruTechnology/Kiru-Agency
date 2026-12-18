@@ -34,6 +34,7 @@ interface MessageActionsProps {
     body: string;
     edited_at: string | null;
   };
+  mine?: boolean;
   conversationId: string;
   conversationIsDm: boolean;
   userId: string;
@@ -43,14 +44,14 @@ interface MessageActionsProps {
   onClose?: () => void;
 }
 
-const CAN_EDIT = (message: any, userId: string, userRole: string) => {
-  const isOwner = message.author_user_id === userId;
+const CAN_EDIT = (message: any, userId: string, userRole: string, mine?: boolean) => {
+  const isOwner = mine ?? message.author_user_id === userId;
   const isAdmin = userRole === 'admin';
   return isOwner || isAdmin;
 };
 
-const CAN_DELETE = (message: any, conversationIsDm: boolean, userId: string, userRole: string) => {
-  const isOwner = message.author_user_id === userId;
+const CAN_DELETE = (message: any, conversationIsDm: boolean, userId: string, userRole: string, mine?: boolean) => {
+  const isOwner = mine ?? message.author_user_id === userId;
   const isAdmin = userRole === 'admin';
   if (isOwner) return true;
   if (isAdmin && !conversationIsDm) return true; // Admin can delete group messages only
@@ -59,6 +60,7 @@ const CAN_DELETE = (message: any, conversationIsDm: boolean, userId: string, use
 
 export function MessageActions({
   message,
+  mine,
   conversationId,
   conversationIsDm,
   userId,
@@ -67,8 +69,8 @@ export function MessageActions({
   onDelete,
   onClose,
 }: MessageActionsProps) {
-  const canEdit = CAN_EDIT(message, userId, userRole);
-  const canDelete = CAN_DELETE(message, conversationIsDm, userId, userRole);
+  const canEdit = CAN_EDIT(message, userId, userRole, mine);
+  const canDelete = CAN_DELETE(message, conversationIsDm, userId, userRole, mine);
 
   // If no actions available, render nothing
   if (!canEdit && !canDelete) return null;
