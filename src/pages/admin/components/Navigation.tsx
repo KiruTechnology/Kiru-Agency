@@ -80,6 +80,14 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { ADMIN_NAVIGATION } from '@/pages/admin/types';
 
 const ICON_MAP: Record<string, LucideIcon> = {
@@ -118,6 +126,7 @@ export function Navigation({
   signOut,
 }: NavigationProps) {
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const [logoutConfirm, setLogoutConfirm] = useState(false);
 
   // Keep a parent dropdown open when one of its children is the active section
   const parentForSection = (section: string) => {
@@ -283,7 +292,7 @@ export function Navigation({
               className="h-10 w-full justify-start gap-3 rounded-md px-3 text-sm text-background/80 hover:bg-destructive/10 hover:text-destructive"
               onClick={() => {
                 setUserMenuOpen(false);
-                void signOut();
+                setLogoutConfirm(true);
               }}
             >
               <LogOut className="h-4 w-4 shrink-0 text-destructive" />
@@ -318,6 +327,27 @@ export function Navigation({
         </Button>
       </div>
     </div>
+
+    {logoutConfirm && (
+      <Dialog open={true} onOpenChange={setLogoutConfirm}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Confirm Logout</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to log out?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setLogoutConfirm(false)}>
+              No
+            </Button>
+            <Button type="button" variant="destructive" onClick={() => signOut()}>
+              Yes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    )}
   );
 }
 
