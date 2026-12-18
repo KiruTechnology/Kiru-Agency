@@ -173,6 +173,9 @@ export function TeamView({
   // Count existing admins in the team to prevent locking out the workspace
   const adminCount = team.filter((person) => person.role === 'admin').length;
 
+  // Rule: Only one admin exists — Admin option only shown if no admin exists yet
+  const canShowAdmin = adminCount === 0;
+
   // Filter team members by search query (name, title, email, role)
   const filtered = team.filter((person) =>
     `${person.name} ${person.title} ${person.email} ${person.role}`
@@ -226,8 +229,7 @@ export function TeamView({
                     <SelectContent>
                       <SelectItem value="staff">Staff</SelectItem>
                       <SelectItem value="manager">Manager</SelectItem>
-                      {/* Restrict admin assignment: only show "admin" if no admin exists yet (prevent lockout).
-                         If an admin already exists, don't show "admin" to anyone. */}
+                      {/* Only one admin exists — show Admin option only if no admin exists yet */}
                       {adminCount === 0 && (
                         <SelectItem value="admin">Admin</SelectItem>
                       )}
@@ -274,6 +276,7 @@ export function TeamView({
               <span className="text-xs text-muted-foreground">Workspace role</span>
               {canManage && onChangeRole ? (
                 <div className="flex items-center gap-2">
+                  {/* Rule: Admin can never change their own role */}
                   <Select
                     value={member.role as 'admin' | 'manager' | 'staff'}
                     onValueChange={(value) => {
@@ -281,7 +284,7 @@ export function TeamView({
                         void onChangeRole(member.id, value);
                       }
                     }}
-                    disabled={changeRoleLoading[member.id]}
+                    disabled={changeRoleLoading[member.id] || (member.id === currentUserId && member.role === 'admin')}
                   >
                     <SelectTrigger className="w-[140px] border-navy/30">
                       <SelectValue />
@@ -289,8 +292,8 @@ export function TeamView({
                     <SelectContent>
                       <SelectItem value="staff">Staff</SelectItem>
                       <SelectItem value="manager">Manager</SelectItem>
-                      {/* Prevent removing the last admin */}
-                      {!(member.role === 'admin' && adminCount <= 1) && (
+                      {/* Rule: Only one admin exists — Admin option only if no admin exists yet */}
+                      {canShowAdmin && (
                         <SelectItem value="admin">Admin</SelectItem>
                       )}
                     </SelectContent>

@@ -4,7 +4,19 @@ import { throwOnError } from "./shared";
 export async function assignWorkspaceRole(input: {
   userId: string;
   role: "admin" | "manager" | "staff";
+  currentUserId: string;
 }) {
+  // Rule: System rejects a second admin — check current admin count before assigning admin
+  if (input.role === "admin") {
+    const { data: existingAdmins } = await supabase
+      .from("user_roles")
+      .select("user_id")
+      .eq("role", "admin");
+    const adminCount = existingAdmins?.length ?? 0;
+    if (adminCount > 0) {
+      throw new Error("A workspace admin already exists. Only one admin is allowed.");
+    }
+  }
 
   const { data, error } = await supabase.from("user_roles").insert({
     user_id: input.userId,
@@ -17,7 +29,25 @@ export async function assignWorkspaceRole(input: {
 export async function changeWorkspaceRole(input: {
   userId: string;
   role: "admin" | "manager" | "staff";
+  currentUserId: string;
 }) {
+  // Rule: Admin can never change their own role
+  if (input.userId === input.currentUserId) {
+    throw new Error("You cannot change your own role.");
+  }
+
+  // Rule: System rejects a second admin — check current admin count before assigning admin
+  if (input.role === "admin") {
+    const { data: existingAdmins } = await supabase
+      .from("user_roles")
+      .select("user_id")
+      .eq("role", "admin");
+    const adminCount = existingAdmins?.length ?? 0;
+    if (adminCount > 0) {
+      throw new Error("A workspace admin already exists. Only one admin is allowed.");
+    }
+  }
+
   // Remove any existing roles for this user, then assign the new one
   const { error: deleteError } = await supabase
     .from("user_roles")
