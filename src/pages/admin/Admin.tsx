@@ -451,32 +451,33 @@ export default function Admin() {
 
   const approvePendingClient = async (id: string) => {
     await mutate(async () => {
-      const { error } = await supabase
+      // Step 1: Fetch pending client data first
+      const { data: pending, error: fetchError } = await supabase
         .from('pending_clients')
-        .update({
-          status: 'approved',
-          approved_at: new Date().toISOString(),
-          approved_by: user?.id,
-        })
-        .eq('id', id);
-      if (error) throw error;
-
-      const { data: pending } = await supabase
-        .from('pending_clients')
-        .select('email, full_name')
+        .select('email, full_name, added_via_signup')
         .eq('id', id)
         .single();
-      if (pending) {
-        await supabase.from('clients').insert({
-          name: pending.full_name,
-          company: pending.full_name,
-          email: pending.email,
-          services: [],
-          status: 'lead',
-          created_by: user?.id,
-          client_user_id: null,
-        });
-      }
+      if (fetchError) throw fetchError;
+      if (!pending) throw new Error('Pending client not found');
+
+      // Step 2: Insert into clients table FIRST
+      const { error: insertError } = await supabase.from('clients').insert({
+        name: pending.full_name,
+        company: pending.full_name,
+        email: pending.email,
+        services: [],
+        status: 'lead',
+        created_by: user?.id,
+        client_user_id: null,
+      });
+      if (insertError) throw insertError;
+
+      // Step 3: Only delete from pending_clients after successful client insert
+      const { error: deleteError } = await supabase
+        .from('pending_clients')
+        .delete()
+        .eq('id', id);
+      if (deleteError) throw deleteError;
     });
   };
 
