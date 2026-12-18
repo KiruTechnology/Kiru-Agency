@@ -288,6 +288,16 @@ export default function Admin() {
   const [creatingProject, setCreatingProject] = useState(false);
   const [creatingTask, setCreatingTask] = useState(false);
   const [savingActivity, setSavingActivity] = useState(false);
+  const [showPaymentConfirm, setShowPaymentConfirm] = useState(false);
+  const [pendingPayment, setPendingPayment] = useState<{
+    projectId: string;
+    amount: number;
+    paymentDate: string;
+    paymentMethod: string;
+    reference: string | null;
+    notes: string | null;
+    recordedBy: string;
+  } | null>(null);
 
   const addProject = async (project: {
     clientId: string;
@@ -517,23 +527,32 @@ export default function Admin() {
     notes: string | null;
     recordedBy: string;
   }) => {
+    // Require password confirmation before recording payment
+    setPendingPayment(input);
+    setShowPaymentConfirm(true);
+  };
+
+  const confirmRecordPayment = async () => {
+    if (!pendingPayment) return;
+    setShowPaymentConfirm(false);
+    setPendingPayment(null);
     await mutate(async () => {
-      const { error } = await createProjectPayment(input);
+      const { error } = await createProjectPayment(pendingPayment);
       if (error) throw error;
 
       const { data: project } = await supabase
         .from('projects')
         .select('paid_amount, budget_amount')
-        .eq('id', input.projectId)
+        .eq('id', pendingPayment.projectId)
         .single();
       if (project) {
-        const newPaid = Number(project.paid_amount || 0) + input.amount;
+        const newPaid = Number(project.paid_amount || 0) + pendingPayment.amount;
         const budget = Number(project.budget_amount || 0);
         const remaining = Math.max(budget - newPaid, 0);
         await supabase
           .from('projects')
           .update({ paid_amount: newPaid, remaining_amount: remaining })
-          .eq('id', input.projectId);
+          .eq('id', pendingPayment.projectId);
       }
     });
   };
@@ -791,6 +810,17 @@ export default function Admin() {
               canManage={canManage}
               userId={user?.id || ''}
               onRecordPayment={recordProjectPayment}
+            />
+          )}
+          {showPaymentConfirm && (
+            <PasswordConfirmDialog
+              onConfirm={confirmRecordPayment}
+              onClose={() => {
+                setShowPaymentConfirm(false);
+                setPendingPayment(null);
+              }}
+              title="Confirm Password"
+              description="Enter your password to confirm recording this payment."
             />
           )}
           <p className="mt-8 border-t border-border pt-4 text-center text-[10px] text-muted-foreground">
