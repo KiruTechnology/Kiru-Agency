@@ -473,10 +473,7 @@ export default function Admin() {
       if (insertError) throw insertError;
 
       // Step 3: Only delete from pending_clients after successful client insert
-      const { error: deleteError } = await supabase
-        .from('pending_clients')
-        .delete()
-        .eq('id', id);
+      const { error: deleteError } = await supabase.from('pending_clients').delete().eq('id', id);
       if (deleteError) throw deleteError;
     });
   };
@@ -509,10 +506,7 @@ export default function Admin() {
   const markConversationAsRead = async (conversationId: string) => {
     await mutate(async () => {
       if (conversationId === 'all') {
-        await supabase
-          .from('conversations')
-          .update({ unread: 0 })
-          .gt('unread', 0);
+        await supabase.from('conversations').update({ unread: 0 }).gt('unread', 0);
       } else {
         await markConversationRead(conversationId);
       }
@@ -565,9 +559,7 @@ export default function Admin() {
 
   // ============ Render ============
   if (loading) {
-    return (
-      <SkeletonLoader label="Loading your workspace" size="page" showLogo />
-    );
+    return <SkeletonLoader label="Loading your workspace" size="page" showLogo />;
   }
 
   return (
@@ -592,7 +584,7 @@ export default function Admin() {
 
       <div className="min-w-0 lg:pl-[248px]">
         {/* Top header */}
-        <header className="sticky top-0 z-20 flex h-[68px] items-center justify-between gap-3 border-b border-border bg-background/95 px-4 backdrop-blur sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-50 flex h-[68px] items-center justify-between gap-3 border-b border-border bg-background/95 px-4 backdrop-blur sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <MobileNavigation
               activeSection={activeSection}

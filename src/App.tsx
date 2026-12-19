@@ -9,10 +9,13 @@ import { Account, Home, NotFound, PrivacyPage, TermsPage } from './pages/index.t
 import { Auth, Admin, ClientPortal, ServicesPage, WorkPage } from './pages/index.tsx';
 import { AuthProvider } from './hooks/useAuth';
 import { AuthGuard, ClientGuard, ScrollToHash } from './components';
-import { LogoLoader } from './components/site/Logo.tsx';
 import { Analytics } from '@vercel/analytics/react';
-import { SkeletonLoader } from './components/SkeletonLoader.tsx';
-import Admina from './pages/Admin.legacy.tsx';
+
+// This components were used for testing purpose
+// import { SkeletonLoader } from './components/SkeletonLoader.tsx';
+// import { LogoLoader } from './components/site/Logo.tsx';
+// import Admina from './pages/Admin.legacy.tsx';
+// import { ClientPortalTest } from './pages/ClientPortal.mock.tsx';
 
 const queryClient = new QueryClient();
 
@@ -51,15 +54,16 @@ const App = () => (
             />
             <Route path="/account" element={<Account />} />
 
-            {/* The paths below are for component testing purposes */}
-            <Route path="/loader" element={<LogoLoader />} />
+            {/* The paths below are for component testing purposes - thus can be commented */}
+            {/* <Route path="/loader" element={<LogoLoader />} />
             <Route
               path="/skeleton"
               element={
                 <SkeletonLoader label="This is just for testing the skeleton loader component" />
               }
-            />
-            <Route path="/oldadmin" element={<Admina />} />
+            /> */}
+            {/* <Route path="/oldadmin" element={<Admina />} /> */}
+            {/* <Route path="/testclient" element={<ClientPortalTest/>} /> */}
 
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />

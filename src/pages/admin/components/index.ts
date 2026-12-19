@@ -28,3 +28,6 @@ export { MessageActions } from './MessageActions.tsx';
 export { GroupSettings } from './GroupSettings.tsx';
 export { GroupMemberSelector } from './GroupMemberSelector.tsx';
 export { EditMessageDialog } from './EditMessageDialog.tsx';
+
+// PReviously used for testing
+// export { ChatViewer } from './ChatView.mock.tsx';
