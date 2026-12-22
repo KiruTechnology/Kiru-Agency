@@ -251,6 +251,7 @@ export function ProjectsView({
   clients,
   requests,
   canManage,
+  isCreatingProject,
   onCreate,
   onCreateRequirement,
   onProgressChange,

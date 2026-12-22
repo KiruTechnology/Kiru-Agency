@@ -8,8 +8,8 @@
  * - Direct Messages (DM) between two users
  * - Group conversations with multiple members
  * - Member management (add/remove by group creator or admin)
- * - Message editing (owner or admin)
- * - Message deletion (owner or admin; admin cannot delete DM messages)
+ * - Message editing (message owner only - DM or group)
+ * - Message deletion (owner; admins may also delete messages in GROUPS, never in DMs)
  * - Admin-only send restriction (group creator or admin can toggle)
  * - Admin is automatically added to all groups
  * - Admins cannot see DMs they are not part of
@@ -79,12 +79,30 @@ import {
 } from '@/components/ui/select';
 import { EmptyState, PersonAvatar } from '@/pages/admin/components/ui';
 import {
-  MessageActions,
   EditMessageDialog,
   GroupSettings,
   GroupMemberSelector,
   FormField,
 } from '@/pages/admin/components';
+import { ChatMessageActions } from '@/pages/admin/components/ChatMessageActions';
+
+/**
+ * Defensive DM privacy guard (the backend / RLS is the real enforcement).
+ * A DM is only shown to the two people in it - admins included.
+ * Uses participant ids when the conversation carries them; if it carries none we
+ * cannot tell, so we trust the backend's filtering and show it.
+ */
+function canUserSeeConversation(conversation: any, userId: string): boolean {
+  if (!conversation?.is_dm) return true;
+  const ids: unknown =
+    conversation.participant_ids ??
+    conversation.member_ids ??
+    (Array.isArray(conversation.members)
+      ? conversation.members.map((m: any) => m.user_id)
+      : undefined);
+  if (!Array.isArray(ids) || ids.length === 0) return true;
+  return ids.includes(userId);
+}
 
 type ChatViewProps = {
   conversations: any[];
@@ -131,57 +149,81 @@ export function ChatView({
   const [selectedId, setSelectedId] = useState(conversations[0]?.id ?? '');
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const stickToBottomRef = useRef(true);
+  const lastSeenRef = useRef<{ conversationId: string; lastMessageId: string | null }>({
+    conversationId: '',
+    lastMessageId: null,
+  });
+
+  // Keep the latest onLoadMembers in a ref so timers/effects don't restart every
+  // time the parent passes a fresh function identity.
+  const onLoadMembersRef = useRef(onLoadMembers);
+  useEffect(() => {
+    onLoadMembersRef.current = onLoadMembers;
+  }, [onLoadMembers]);
+  const loadMembersSafe = useCallback(async (conversationId: string) => {
+    try {
+      await onLoadMembersRef.current(conversationId);
+    } catch {
+      // Parent shows the error toast
+    }
+  }, []);
+
+  // ========================================================================
+  // COMPUTED STATE
+  // ========================================================================
+  // DMs the current user is not part of are never shown (even to admins)
+  const accessibleConversations = useMemo(
+    () => conversations.filter((conversation) => canUserSeeConversation(conversation, userId)),
+    [conversations, userId],
+  );
+  const visibleConversations = accessibleConversations.filter((conversation) =>
+    `${conversation.title} ${conversation.subtitle}`.toLowerCase().includes(search.toLowerCase()),
+  );
+  const selected =
+    accessibleConversations.find((conversation) => conversation.id === selectedId) ??
+    visibleConversations[0];
+  const activeId: string = selected?.id ?? '';
+
+  // Group the user can manage (creator or admin). DMs never have group settings.
+  const canManageGroup = useMemo(() => {
+    if (!selected) return false;
+    const isCreator = selected.created_by === userId;
+    const isAdmin = userRole === 'admin';
+    return !selected.is_dm && (isCreator || isAdmin);
+  }, [selected, userId, userRole]);
 
   // ========================================================================
   // AUTO-RELOAD STATE
   // ========================================================================
   const [autoReloadEnabled, setAutoReloadEnabled] = useState(true);
-  const reloadTimerRef = useRef<number | null>(null);
+  const [reloading, setReloading] = useState(false);
 
-  const startAutoReload = useCallback(() => {
-    if (reloadTimerRef.current) {
-      clearInterval(reloadTimerRef.current);
+  const reload = useCallback(async () => {
+    if (!activeId) return;
+    setReloading(true);
+    try {
+      await loadMembersSafe(activeId);
+    } finally {
+      setReloading(false);
     }
-    reloadTimerRef.current = window.setInterval(() => {
-      onLoadMembers(selectedId || '');
+  }, [activeId, loadMembersSafe]);
+
+  // One effect owns the timer: it exists only while auto-reload is on
+  useEffect(() => {
+    if (!autoReloadEnabled || !activeId) return;
+    const timer = window.setInterval(() => {
+      void reload();
     }, 7000);
-  }, [selectedId, onLoadMembers]);
+    return () => window.clearInterval(timer);
+  }, [autoReloadEnabled, activeId, reload]);
 
-  const stopAutoReload = useCallback(() => {
-    if (reloadTimerRef.current) {
-      clearInterval(reloadTimerRef.current);
-      reloadTimerRef.current = null;
-    }
-  }, []);
-
-  const toggleAutoReload = useCallback(() => {
-    setAutoReloadEnabled((prev) => {
-      if (prev) {
-        stopAutoReload();
-        return false;
-      } else {
-        startAutoReload();
-        return true;
-      }
-    });
-  }, [startAutoReload, stopAutoReload]);
-
-  const manualReload = useCallback(() => {
-    onLoadMembers(selectedId || '');
-  }, [selectedId, onLoadMembers]);
-
-  // Start auto-reload on mount and whenever enabled/selectedId changes
-  useEffect(() => {
-    if (autoReloadEnabled && selectedId) {
-      startAutoReload();
-    }
-  }, [autoReloadEnabled, selectedId, startAutoReload]);
-
-  // Cleanup timer on unmount
-  useEffect(() => {
-    return () => stopAutoReload();
-  }, [stopAutoReload]);
+  const toggleAutoReload = () => {
+    const next = !autoReloadEnabled;
+    setAutoReloadEnabled(next);
+    if (next) void reload();
+  };
 
   // ========================================================================
   // DIALOG STATE
@@ -206,33 +248,46 @@ export function ChatView({
   const [dmUserId, setDmUserId] = useState('');
 
   // ========================================================================
-  // COMPUTED STATE
+  // EFFECTS
   // ========================================================================
-  const visibleConversations = conversations.filter((conversation) =>
-    `${conversation.title} ${conversation.subtitle}`.toLowerCase().includes(search.toLowerCase()),
-  );
-  const selected =
-    conversations.find((conversation) => conversation.id === selectedId) ?? visibleConversations[0];
-
-  // Auto-scroll messages to bottom when messages change
+  // Load members when the active conversation changes (groups only)
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [selected, selected?.messages]);
-
-  // Load members when selected conversation changes
-  useEffect(() => {
-    if (selectedId && !selected?.is_dm) {
-      onLoadMembers(selectedId);
+    if (activeId && !selected?.is_dm) {
+      void loadMembersSafe(activeId);
     }
-  }, [selectedId, selected?.is_dm, onLoadMembers]);
+  }, [activeId, selected?.is_dm, loadMembersSafe]);
 
-  // Check if selected conversation is a group the user can manage
-  const canManageGroup = useMemo(() => {
-    if (!selected) return false;
-    const isCreator = selected.created_by === userId;
-    const isAdmin = userRole === 'admin';
-    return !selected.is_dm && (isCreator || isAdmin);
-  }, [selected, userId, userRole]);
+  // Scrolling: scroll the MESSAGE CONTAINER (never the page), and only
+  //  - when switching conversation, or
+  //  - when a new message arrives and the user is already near the bottom
+  //    (or the new message is their own).
+  const scrollToBottom = useCallback((behavior: ScrollBehavior = 'auto') => {
+    const el = messagesContainerRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior });
+  }, []);
+
+  const handleMessagesScroll = () => {
+    const el = messagesContainerRef.current;
+    if (!el) return;
+    stickToBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  };
+
+  const lastMessage = selected?.messages?.[selected.messages.length - 1];
+  const lastMessageId: string | null = lastMessage?.id ?? null;
+  const lastMessageMine = !!lastMessage?.mine;
+
+  useEffect(() => {
+    const seen = lastSeenRef.current;
+    const switched = seen.conversationId !== activeId;
+    const hasNew = seen.lastMessageId !== lastMessageId;
+    lastSeenRef.current = { conversationId: activeId, lastMessageId };
+    if (switched) {
+      stickToBottomRef.current = true;
+      scrollToBottom('auto');
+    } else if (hasNew && (stickToBottomRef.current || lastMessageMine)) {
+      scrollToBottom('smooth');
+    }
+  }, [activeId, lastMessageId, lastMessageMine, scrollToBottom]);
 
   // ========================================================================
   // MESSAGE ACTIONS
@@ -295,6 +350,7 @@ export function ChatView({
     const text = draft.trim();
     if (!text || !selected || sending) return;
     setDraft('');
+    stickToBottomRef.current = true;
     setSending(true);
     try {
       await onSendMessage(selected.id, text);
@@ -316,16 +372,16 @@ export function ChatView({
           Keep decisions close to the people doing the work.
         </p>
       </div>
-      <section className="grid h-[620px] overflow-hidden border border-border bg-card lg:grid-cols-[280px_minmax(0,1fr)]">
+      <section className="grid h-[620px] grid-rows-[auto_minmax(0,1fr)] overflow-hidden border border-border bg-card lg:grid-cols-[280px_minmax(0,1fr)] lg:grid-rows-[minmax(0,1fr)]">
         {/* ========================================================================
             CONVERSATION LIST (LEFT SIDEBAR)
             ======================================================================== */}
-        <aside className="border-b border-border lg:border-b-0 lg:border-r flex flex-col h-full">
-          <div className="flex items-center justify-between border-b border-border px-4 py-4 shrink-0">
+        <aside className="flex h-full min-h-0 flex-col border-b border-border lg:border-b-0 lg:border-r">
+          <div className="relative z-20 flex shrink-0 items-center justify-between border-b border-border bg-card px-4 py-4">
             <div>
               <h2 className="font-medium">Conversations</h2>
               <p className="mt-1 text-[11px] text-muted-foreground">
-                {conversations.length} saved threads
+                {accessibleConversations.length} saved threads
               </p>
             </div>
             <div className="flex gap-1">
@@ -344,7 +400,7 @@ export function ChatView({
                         <Users className="h-4 w-4" />
                       </Button>
                     </TooltipTrigger>
-                    <TooltipContent>Create Group</TooltipContent>
+                    <TooltipContent side="bottom" className="z-[100]">Create Group</TooltipContent>
                   </Tooltip>
                   <Tooltip>
                     <TooltipTrigger asChild>
@@ -359,13 +415,13 @@ export function ChatView({
                         <UserPlus className="h-4 w-4" />
                       </Button>
                     </TooltipTrigger>
-                    <TooltipContent>Start DM</TooltipContent>
+                    <TooltipContent side="bottom" className="z-[100]">Start DM</TooltipContent>
                   </Tooltip>
                 </>
               )}
             </div>
           </div>
-          <div className="flex-1 overflow-y-auto flex gap-2 p-2 lg:block lg:space-y-1 lg:overflow-visible shrink-0">
+          <div className="flex min-h-0 flex-1 gap-2 overflow-x-auto overflow-y-hidden p-2 lg:block lg:space-y-1 lg:overflow-x-hidden lg:overflow-y-auto">
             {visibleConversations.map((conversation) => {
               const isDm = conversation.is_dm;
               const isAdminOnly = conversation.is_admin_only;
@@ -380,7 +436,7 @@ export function ChatView({
                   variant="ghost"
                   onClick={() => setSelectedId(conversation.id)}
                   aria-pressed={selected?.id === conversation.id}
-                  className={`h-auto min-w-[210px] justify-start gap-3 whitespace-normal px-3 py-3 text-left lg:w-full ${selected?.id === conversation.id ? 'bg-muted' : 'hover:bg-muted/60'}`}
+                  className={`h-auto min-w-[210px] shrink-0 justify-start gap-3 whitespace-normal px-3 py-3 text-left lg:w-full ${selected?.id === conversation.id ? 'bg-muted' : 'hover:bg-muted/60'}`}
                 >
                   <div className="flex items-center gap-3">
                     <span
@@ -408,19 +464,27 @@ export function ChatView({
                           </Badge>
                         )}
                         {canManage && (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="h-6 w-6 p-0 text-muted-foreground hover:text-gold"
+                          <span
+                            role="button"
+                            tabIndex={0}
+                            className="grid h-6 w-6 place-items-center text-muted-foreground hover:text-gold"
                             onClick={(e) => {
                               e.stopPropagation();
+                              setSelectedId(conversation.id);
                               setGroupSettingsOpen(true);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                setSelectedId(conversation.id);
+                                setGroupSettingsOpen(true);
+                              }
                             }}
                             aria-label="Group settings"
                           >
                             <Edit2 className="h-3 w-3" />
-                          </Button>
+                          </span>
                         )}
                       </span>
                     )}
@@ -443,12 +507,12 @@ export function ChatView({
             CHAT PANEL (RIGHT)
             ======================================================================== */}
         {selected ? (
-          <div className="flex h-full min-w-0 flex-col">
+          <div className="flex h-full min-h-0 min-w-0 flex-col">
             {/* Fixed Header */}
-            <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5 shrink-0 sticky top-0 z-10 bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60">
+            <div className="relative z-20 flex shrink-0 items-center justify-between gap-3 border-b border-border bg-card px-4 py-3.5 sm:px-5">
               <div className="flex min-w-0 items-center gap-3">
                 <span
-                  className={`grid h-9 w-9 shrink-0 place-items-center text-[11px] font-semibold ${selected.is_admin_only ? 'bg-gold/20 text-gold-deep' : 'bg-primary/10 text-primary'}`}
+                  className={`grid h-9 w-9 shrink-0 place-items-center text-[10px] font-semibold ${selected.is_admin_only ? 'bg-gold/20 text-gold-deep' : 'bg-primary/10 text-primary'}`}
                 >
                   {selected.initials}
                 </span>
@@ -467,13 +531,15 @@ export function ChatView({
                       type="button"
                       variant="ghost"
                       size="icon"
-                      className="h-8 w-8"
-                      onClick={manualReload}
+                      className={`h-8 w-8 ${autoReloadEnabled ? 'text-primary' : 'text-muted-foreground'}`}
+                      onClick={toggleAutoReload}
+                      aria-pressed={autoReloadEnabled}
+                      aria-label={autoReloadEnabled ? 'Disable auto-reload' : 'Enable auto-reload'}
                     >
-                      <RefreshCw className={`h-4 w-4 ${autoReloadEnabled ? 'animate-spin' : ''}`} />
+                      <RefreshCw className={`h-4 w-4 ${reloading ? 'animate-spin' : ''}`} />
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>
+                  <TooltipContent side="bottom" className="z-[100]">
                     {autoReloadEnabled ? 'Disable auto-reload (7s)' : 'Enable auto-reload (7s)'}
                   </TooltipContent>
                 </Tooltip>
@@ -491,7 +557,7 @@ export function ChatView({
                         <Users className="h-4 w-4" />
                       </Button>
                     </TooltipTrigger>
-                    <TooltipContent>Group Settings</TooltipContent>
+                    <TooltipContent side="bottom" className="z-[100]">Group Settings</TooltipContent>
                   </Tooltip>
                 )}
                 <Badge variant="outline" className="hidden shrink-0 sm:inline-flex">
@@ -501,24 +567,45 @@ export function ChatView({
             </div>
 
             {/* Scrollable Message Area */}
-            <div className="flex-1 overflow-y-auto bg-muted/20 px-4 py-5 sm:px-6 min-h-0">
-              <div className="mx-auto w-fit border border-border bg-card px-3 py-1.5 text-[10px] text-muted-foreground">
+            <div
+              ref={messagesContainerRef}
+              onScroll={handleMessagesScroll}
+              className="min-h-0 flex-1 overflow-y-auto bg-muted/20 px-4 py-5 sm:px-6"
+            >
+              <div className="mx-auto mb-4 w-fit border border-border bg-card px-3 py-1.5 text-[10px] text-muted-foreground">
                 Messages
               </div>
-              <div className="flex flex-col space-y-5">
+              <div className="flex flex-col space-y-2.5">
                 {selected.messages.map((message: any) => (
                   <div
                     key={message.id}
-                    className={`flex max-w-[90%] gap-2.5 sm:max-w-[80%] ${message.mine ? 'ml-auto flex-row-reverse' : 'group'}`}
+                    className={`flex max-w-[90%] gap-2.5 sm:max-w-[80%] ${message.mine ? 'ml-auto flex-row-reverse' : ''}`}
                   >
-                    <PersonAvatar
-                      name={message.author}
-                      initials={message.initials}
-                      size="sm"
-                      tone={message.mine ? 'bg-primary text-primary-foreground' : undefined}
-                    />
+                    {/* Avatar column: avatar on top, "..." actions directly underneath */}
+                    <div className="flex shrink-0 flex-col items-center gap-1">
+                      <PersonAvatar
+                        name={message.author}
+                        initials={message.initials}
+                        size="sm"
+                        tone={message.mine ? 'bg-primary text-primary-foreground' : undefined}
+                      />
+                      {/* Renders nothing when the user may neither edit nor delete this message */}
+                      <ChatMessageActions
+                        messageId={message.id}
+                        authorUserId={message.author_user_id}
+                        body={message.text}
+                        mine={message.mine}
+                        conversationIsDm={!!selected.is_dm}
+                        userId={userId}
+                        userRole={userRole}
+                        onEdit={handleEditMessage}
+                        onDelete={handleDeleteMessage}
+                      />
+                    </div>
                     <div className={`min-w-0 ${message.mine ? 'text-right' : ''}`}>
-                      <div className="mb-1 flex items-baseline gap-2 text-[10px] ${message.mine ? 'justify-end' : ''}">
+                      <div
+                        className={`mb-1 flex items-baseline gap-2 text-[10px] ${message.mine ? 'justify-end' : ''}`}
+                      >
                         <span className="font-medium">{message.author}</span>
                         <span className="text-muted-foreground">{message.time}</span>
                         {message.edited_at && (
@@ -530,34 +617,14 @@ export function ChatView({
                       >
                         {message.text}
                       </p>
-                      {/* Message Actions (shown on hover) */}
-                      <MessageActions
-                        message={{
-                          id: message.id,
-                          author_user_id: message.author_user_id || message.author,
-                          body: message.text,
-                          edited_at: message.edited_at,
-                        }}
-                        mine={message.mine}
-                        conversationId={selected.id}
-                        conversationIsDm={selected.is_dm}
-                        userId={userId}
-                        userRole={userRole}
-                        onEdit={handleEditMessage}
-                        onDelete={handleDeleteMessage}
-                      />
                     </div>
                   </div>
                 ))}
                 {selected.messages.length === 0 && (
-                  <div
-                    ref={messagesEndRef}
-                    className="flex h-full flex-col items-center justify-center text-sm text-muted-foreground"
-                  >
+                  <div className="grid place-items-center py-16 text-sm text-muted-foreground">
                     No messages yet. Start the conversation!
                   </div>
                 )}
-                <div ref={messagesEndRef} className="h-[1px]" />
               </div>
             </div>
 

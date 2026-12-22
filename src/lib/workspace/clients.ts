@@ -6,15 +6,13 @@ export async function createWorkspaceClient(
   input: Omit<ClientRecord, "id" | "initials" | "tone" | "projects" | "linkedAccount">,
   createdBy: string,
 ) {
-  // New clients start as Pending ("lead") since no account is linked yet (client_user_id is null)
-  const status = "lead";
-  const { data, error } = await supabase.from("clients").insert({
-    name: input.name,
-    company: input.company,
+  // Admin-created clients go to pending_clients first (no account linked yet)
+  // They move to clients table only after admin approval
+  const { data, error } = await supabase.from("pending_clients").insert({
     email: input.email,
-    services: input.service.split(",").map((service) => service.trim()).filter(Boolean),
-    status,
-    created_by: createdBy,
+    full_name: input.name,
+    status: "pending_confirmation",
+    added_via_signup: false, // admin-created, not self-signup
   }).select("*").single();
   throwOnError(error);
   return data;
